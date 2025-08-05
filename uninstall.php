@@ -29,3 +29,20 @@
 if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 	exit;
 }
+
+/**
+ * Drops the created table.
+ *
+ * @since 1.0.0
+ */
+
+global $wpdb;
+
+$table_name = $wpdb->prefix . 'sd_easy_rest';
+
+$drop_sql = "DROP TABLE IF EXISTS {$table_name}";
+
+require_once( ABSPATH . 'wp-admin/includes/upgrade.php' );
+
+dbDelta($drop_sql);
+

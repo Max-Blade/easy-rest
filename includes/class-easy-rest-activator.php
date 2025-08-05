@@ -64,7 +64,12 @@ class SD_Easy_REST_Activator {
 		$db_error = !empty($wpdb->last_error);
 
 		if ($db_error) {
-			echo('ERROR CREATING TABLE');
+			error_log("Error creating table: " . $wpdb->last_error); // Log the error
+			add_action( 'admin_notices', function() {
+			  ?>
+			  <div class="error"><p><?php _e('Error creating the database table. Please check the server logs.', 'easy-rest') ?></p></div>
+			  <?php
+			 });
 		}
 	}
 

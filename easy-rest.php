@@ -13,7 +13,7 @@
  * @package           SD_Easy_REST
  *
  * @wordpress-plugin
- * Plugin Name:       Easy REST 
+ * Plugin Name:       Easy REST
  * Plugin URI:        http://example.com/easy-rest-uri/
  * Description:       Allows you to easily build and extend your REST API by adding new endpoints without coding. Also helps you to manage and organize your endpoints. 
  * Version:           1.0.0

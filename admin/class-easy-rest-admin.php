@@ -139,6 +139,33 @@ class SD_Easy_REST_Admin {
 		return true;
 	}
 
+
+	/**
+	 * Retrieves endpoint data from the database based on route_namespace and endpoint_route.
+	 *
+	 * @since 		1.0.0
+	 * ble.
+	 * @param string $route_namespace The route namespace to match.
+	 * @param string $endpoint_route The endpoint route to match.
+	 *
+	 * @return array|bool An array of endpoint data if found, or false if not found.
+	 */
+	public function get_endpoint_data (string $route_namespace, string $endpoint_route ) {
+		global $wpdb;
+
+		$table_name = $wpdb->prefix . SD_EASY_REST_DB_NAME;
+
+		$sql = "SELECT * FROM $table_name WHERE route_namespace = '{$route_namespace}' AND endpoint_route = '{$endpoint_route}'";
+
+		$endpoint_data = $wpdb->get_results($sql);
+
+		if (!empty($endpoint_data)) {
+			return $endpoint_data;
+		} else {
+			return false;
+		}
+	}
+
 	/**
 	 * Creates the admin menu and defines the callback to the admin page
 	 * 

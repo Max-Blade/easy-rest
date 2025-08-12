@@ -61,8 +61,7 @@ class SD_Easy_REST {
 	 * Define the core functionality of the plugin.
 	 *
 	 * Set the plugin name and the plugin version that can be used throughout the plugin.
-	 * Load the dependencies, define the locale, and set the hooks for the admin area and
-	 * the public-facing side of the site.
+	 * Load the dependencies, define the locale, and set the hooks for the admin area of the site.
 	 *
 	 * @since    1.0.0
 	 */
@@ -72,8 +71,13 @@ class SD_Easy_REST {
 		} else {
 			$this->version = '1.0.0';
 		}
-		$this->plugin_name = 'easy-rest';
 
+		if (defined(SD_EASY_REST_PLUGIN_NAME)) {
+			$this->plugin_name = SD_EASY_REST_PLUGIN_NAME;
+		} else {
+			$this->plugin_name = 'easy-rest';
+		}
+		
 		$this->load_dependencies();
 		$this->set_locale();
 		$this->define_admin_hooks();
@@ -113,6 +117,11 @@ class SD_Easy_REST {
 		 * The class responsible for defining all actions that occur in the admin area.
 		 */
 		require_once SD_EASY_REST_ADMIN_PATH . 'class-easy-rest-admin.php';
+
+		/**
+		 * The class Responsable for DB interactions.
+		 */
+		require_once SD_EASY_REST_INCLUDES . 'class-easy-rest-db.php';
 
 		$this->loader = new SD_Easy_REST_Loader();
 

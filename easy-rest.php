@@ -35,13 +35,6 @@ define('SD_EASY_REST_DIR_PATH', plugin_dir_path( __FILE__ ));
 require_once SD_EASY_REST_DIR_PATH . 'options.php';
 
 /**
- * Currently plugin version.
- * Start at version 1.0.0 and use SemVer - https://semver.org
- * Rename this for your plugin and update it as you release new versions.
- */
-define( 'SD_EASY_REST_VERSION', '1.0.0' );
-
-/**
  * The code that runs during plugin activation.
  * This action is documented in includes/class-easy-rest-activator.php
  */

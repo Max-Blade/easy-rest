@@ -29,6 +29,8 @@ class SD_Easy_REST_Activator {
 	 */
 	public static function activate() {
 		self::_create_db();
+
+		self::_set_permalink_structure();
 	}
 
 	/**
@@ -45,15 +47,16 @@ class SD_Easy_REST_Activator {
 	private static function _create_db() {
 		global $wpdb;
 
-		$table_name = $wpdb->prefix . 'sd_easy_rest';
+		$table_name = $wpdb->prefix . SD_EASY_REST_DB_NAME;
 
 		$sql = "CREATE TABLE IF NOT EXISTS {$table_name} (
-			`ID` INT NOT NULL AUTO_INCREMENT PRIMARY_KEY,
+			`ID` INT NOT NULL AUTO_INCREMENT,
 			`route_namespace` VARCHAR(255) NOT NULL,
 			`endpoint_route` VARCHAR(255) NOT NULL,
-			`endpoint_data` TEXT NOT NULL,
+			`endpoint_data` TEXT CHARACTER SET utf8 COLLATE utf8_bin NOT NULL,
 			`date_created` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        	`last_modified` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+        	`last_modified` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+			PRIMARY KEY (`ID`)
 		)
 			DEFAULT CHARACTER SET = utf8;
 		";
@@ -65,11 +68,27 @@ class SD_Easy_REST_Activator {
 
 		if ($db_error) {
 			error_log("Error creating table: " . $wpdb->last_error); // Log the error
-			add_action( 'admin_notices', function() {
-			  ?>
-			  <div class="error"><p><?php _e('Error creating the database table. Please check the server logs.', 'easy-rest') ?></p></div>
-			  <?php
-			 });
+		}
+	}
+	
+	/**
+	 * Sets the right permalink structure.
+	 * 
+	 * Sets the Permalinks Structure to /%postname%/ 
+	 * 
+	 * @since 		1.0.0
+	 */
+	private static function _set_permalink_structure() {
+		require_once ABSPATH . 'wp-admin/admin.php';
+
+		$permalink_structure = get_option('permalink_structure');
+
+		if ($permalink_structure !== '/%postname%/') {
+			$permalink_structure = sanitize_option('permalink_structure','/%postname%/');
+
+			$wp_rewrite->set_permalink_structure( $permalink_structure );
+
+			$structure_updated = true;
 		}
 	}
 

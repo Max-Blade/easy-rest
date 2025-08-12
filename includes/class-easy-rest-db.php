@@ -21,24 +21,7 @@
  */
 
 class SD_Easy_REST_DB {
-    /**
-	 * The unique identifier of this plugin.
-	 *
-	 * @since    1.0.0
-	 * @access   protected
-	 * @var      string    $plugin_name    The string used to uniquely identify this plugin.
-	 */
-	protected $plugin_name;
-
-	/**
-	 * The current version of the plugin.
-	 *
-	 * @since    1.0.0
-	 * @access   protected
-	 * @var      string    $version    The current version of the plugin.
-	 */
-	protected $version;
-
+    
     /**
      * The name of the table in the DB.
      * 
@@ -49,27 +32,14 @@ class SD_Easy_REST_DB {
     protected $table_name;
 
 	/**
-	 * Define the core functionality of the plugin.
+	 * Define the DB handler.
 	 *
-	 * Set the plugin name and the plugin version that can be used throughout the plugin.
-	 * Load the dependencies, define the locale, and set the hooks for the admin area of the site.
+	 * Set the tablename for interactions with the DB.
 	 *
 	 * @since    1.0.0
 	 */
 	public function __construct() {
         global $wpdb;
-
-		if ( defined( 'SD_EASY_REST_VERSION' ) ) {
-			$this->version = SD_EASY_REST_VERSION;
-		} else {
-			$this->version = '1.0.0';
-		}
-
-		if (defined(SD_EASY_REST_PLUGIN_NAME)) {
-			$this->plugin_name = SD_EASY_REST_PLUGIN_NAME;
-		} else {
-			$this->plugin_name = 'easy-rest';
-		}
 
         if (defined(SD_EASY_REST_DB_NAME)) {
             $this->table_name = $wpdb->prefix . SD_EASY_REST_DB_NAME;
@@ -92,8 +62,6 @@ class SD_Easy_REST_DB {
 	public function write_endpoint_data ( array $data ) {
 		global $wpdb;
 
-		$table_name = $wpdb->prefix . SD_EASY_REST_DB_NAME;
-
 		if ( ! isset( $data['route_namespace'] ) || ! is_string( $data['route_namespace'] ) ) {
 			return new WP_Error( 'missing_route_namespace', 'Field "route_namespace" It\'s needed and must be a string.' );
 		}
@@ -106,7 +74,7 @@ class SD_Easy_REST_DB {
 			return new WP_Error( 'missing_endpoint_data', 'Field "endpoint_data" It\'s needed and must be an array.' );
 		}
 
-		$wpdb->insert( $table_name, array(
+		$wpdb->insert( $this->table_name, array(
 			'route_namespace' => $data['route_namespace'],
 			'endpoint_route' => $data['endpoint_route'],
 			'endpoint_data' => json_encode($data)
@@ -128,25 +96,43 @@ class SD_Easy_REST_DB {
 	 * Retrieves endpoint data from the database based on route_namespace and endpoint_route.
 	 *
 	 * @since 		1.0.0
-	 * ble.
 	 * @param string $route_namespace The route namespace to match.
 	 * @param string $endpoint_route The endpoint route to match.
 	 *
-	 * @return array|bool An array of endpoint data if found, or false if not found.
+	 * @return string|array|bool An array of endpoint data or a string if found, or false if not found.
 	 */
 	public function get_endpoint_data (string $route_namespace, string $endpoint_route ) {
 		global $wpdb;
 
-		$table_name = $wpdb->prefix . SD_EASY_REST_DB_NAME;
+		$sql = "SELECT * FROM $this->table_name WHERE route_namespace = '{$route_namespace}' AND endpoint_route = '{$endpoint_route}'";
 
-		$sql = "SELECT * FROM $table_name WHERE route_namespace = '{$route_namespace}' AND endpoint_route = '{$endpoint_route}'";
+		$endpoint_data = $wpdb->get_var($sql);
 
-		$endpoint_data = $wpdb->get_results($sql)[0];
-
-		if (!empty($endpoint_data)) {
+		if ($endpoint_data) {
 			return $endpoint_data;
 		} else {
 			return false;
 		}
 	}
+
+    /**
+	 * Retrieves all endpoints active.
+	 *
+	 * @since 		1.0.0
+	 *
+	 * @return array|bool An array of endpoint data if found, or false if not found.
+	 */
+    public function load_active_endpoints() {
+        global $wpdb;
+
+        $sql = "SELECT * FROM $this->table_name WHERE active = TRUE;";
+
+        $endpoints_data = $wpdb->get_results($sql);
+
+        if (!empty($endpoints_data)) {
+			return $endpoints_data;
+		} else {
+			return false;
+		}
+    }
 }

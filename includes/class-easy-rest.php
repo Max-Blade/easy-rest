@@ -80,6 +80,7 @@ class SD_Easy_REST {
 		
 		$this->load_dependencies();
 		$this->set_locale();
+		$this->define_basic_hooks();
 		$this->define_admin_hooks();
 	}
 
@@ -123,6 +124,11 @@ class SD_Easy_REST {
 		 */
 		require_once SD_EASY_REST_INCLUDES . 'class-easy-rest-db.php';
 
+		/**
+		 * The class Responsable launching and inicializing endpoints.
+		 */
+		require_once SD_EASY_REST_INCLUDES . 'class-easy-rest-endpoints-launcher.php';
+
 		$this->loader = new SD_Easy_REST_Loader();
 
 	}
@@ -158,6 +164,19 @@ class SD_Easy_REST {
 		$this->loader->add_action( 'admin_enqueue_scripts', $plugin_admin, 'enqueue_styles' );
 		$this->loader->add_action( 'admin_enqueue_scripts', $plugin_admin, 'enqueue_scripts' );
 		$this->loader->add_action( 'admin_menu', $plugin_admin, 'create_menu_entry');
+	}
+
+	/**
+	 * Register all of the hooks that don't fall into the admin area
+	 *
+	 * @since    1.0.0
+	 * @access   private
+	 */
+	private function define_basic_hooks() {
+
+		$launcher = new SD_Easy_REST_Endpoints_Launcher();
+
+		$this->loader->add_action( 'rest_api_init', $launcher, 'launch_endpoints', 99 );
 	}
 
 	/**

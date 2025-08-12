@@ -40,6 +40,7 @@ class SD_Easy_REST_Activator {
 	 * ID int,
 	 * route_namespace varchar(255),
 	 * endpoint_route varchar(255),
+	 * active tinyint default = 0,
 	 * endpoint_data text
 	 *
 	 * @since    1.0.0
@@ -54,6 +55,7 @@ class SD_Easy_REST_Activator {
 			`route_namespace` VARCHAR(255) NOT NULL,
 			`endpoint_route` VARCHAR(255) NOT NULL,
 			`endpoint_data` TEXT CHARACTER SET utf8 COLLATE utf8_bin NOT NULL,
+			`active` BOOLEAN DEFAULT FALSE,
 			`date_created` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         	`last_modified` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 			PRIMARY KEY (`ID`)

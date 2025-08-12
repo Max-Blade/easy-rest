@@ -3,16 +3,6 @@
 /**
  * The admin-specific functionality of the plugin.
  *
- * @link       http://example.com
- * @since      1.0.0
- *
- * @package    SD_Easy_REST
- * @subpackage SD_Easy_REST/admin
- */
-
-/**
- * The admin-specific functionality of the plugin.
- *
  * Defines the plugin name, version, and two examples hooks for how to
  * enqueue the admin-specific stylesheet and JavaScript.
  *
@@ -52,6 +42,10 @@ class SD_Easy_REST_Admin {
 		$this->plugin_name = $plugin_name;
 		$this->version = $version;
 
+	}
+
+	private function view_loader() {
+		require_once SD_EASY_REST_ADMIN_PATH . 'easy-rest-admin-view.php';
 	}
 
 	/**
@@ -99,5 +93,71 @@ class SD_Easy_REST_Admin {
 		wp_enqueue_script( $this->plugin_name, SD_EASY_REST_ADMIN_SCRIPT_URL . 'easy-rest-admin.js', array( 'jquery' ), $this->version, false );
 
 	}
+
+	/**
+	 * Write the endpoints data in the bd as json.
+	 *
+	 * @since 		1.0.0
+	 *
+	 * @param array $data Is an array holding the data for the endpoints.
+	 *                   This array mirrors the structure of `register_rest_route()`.  Each element represents an endpoint and contains:
+	 *                   - `'route_namespace'`: The namespace for the route.
+	 *                   - `'endpoint_route'`: The route path.
+	 *                   - `'endpoint_data'`: An associative array defining the endpoint's behavior, similar to the arguments passed to `register_rest_route()`.
+	 * */
+	public function write_endpoint_data ( array $data ) {
+		global $wpdb;
+
+		$table_name = $wpdb->prefix . SD_EASY_REST_DB_NAME;
+
+		if ( ! isset( $data['route_namespace'] ) || ! is_string( $data['route_namespace'] ) ) {
+			return new WP_Error( 'missing_route_namespace', 'Field "route_namespace" It\'s needed and must be a string.' );
+		}
+
+		if ( ! isset( $data['endpoint_route'] ) || ! is_string( $data['endpoint_route'] ) ) {
+			return new WP_Error( 'missing_endpoint_route', 'Field "endpoint_route" It\'s needed and must be a string.' );
+		}
+
+		if ( ! isset( $data['endpoint_data'] ) || ! is_array( $data['endpoint_data'] ) ) {
+			return new WP_Error( 'missing_endpoint_data', 'Field "endpoint_data" It\'s needed and must be an array.' );
+		}
+
+		$wpdb->insert( $table_name, array(
+			'route_namespace' => $data['route_namespace'],
+			'endpoint_route' => $data['endpoint_route'],
+			'endpoint_data' => json_encode($data)
+		));
+
+		// Check if the values where Inserted Correctly.
+		if ( $wpdb->last_error ) {
+			return new WP_Error(
+				'insert_failed',
+				"Error at insert data in the bd: " . $wpdb->last_error
+			);
+		}
+
+		return true;
+	}
+
+	/**
+	 * Creates the admin menu and defines the callback to the admin page
+	 * 
+	 * @return void
+	 * @since		1.0.0
+	 */
+	public function create_menu_entry() {
+		$this->view_loader();
+
+		add_menu_page(
+			'easy-rest',
+			'Easy REST',
+			'manage_options',
+			'easy-rest',
+			'sd_easy_rest_admin_page_view',
+			'dashicons-share',
+			2
+		);
+	}
+
 
 }

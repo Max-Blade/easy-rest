@@ -77,8 +77,6 @@ class SD_Easy_REST {
 		$this->load_dependencies();
 		$this->set_locale();
 		$this->define_admin_hooks();
-		$this->define_public_hooks();
-
 	}
 
 	/**
@@ -116,12 +114,6 @@ class SD_Easy_REST {
 		 */
 		require_once SD_EASY_REST_ADMIN_PATH . 'class-easy-rest-admin.php';
 
-		/**
-		 * The class responsible for defining all actions that occur in the public-facing
-		 * side of the site.
-		 */
-		require_once SD_EASY_REST_PUBLIC_PATH . 'class-easy-rest-public.php';
-
 		$this->loader = new SD_Easy_REST_Loader();
 
 	}
@@ -156,23 +148,7 @@ class SD_Easy_REST {
 
 		$this->loader->add_action( 'admin_enqueue_scripts', $plugin_admin, 'enqueue_styles' );
 		$this->loader->add_action( 'admin_enqueue_scripts', $plugin_admin, 'enqueue_scripts' );
-
-	}
-
-	/**
-	 * Register all of the hooks related to the public-facing functionality
-	 * of the plugin.
-	 *
-	 * @since    1.0.0
-	 * @access   private
-	 */
-	private function define_public_hooks() {
-
-		$plugin_public = new SD_Easy_REST_Public( $this->get_plugin_name(), $this->get_version() );
-
-		$this->loader->add_action( 'wp_enqueue_scripts', $plugin_public, 'enqueue_styles' );
-		$this->loader->add_action( 'wp_enqueue_scripts', $plugin_public, 'enqueue_scripts' );
-
+		$this->loader->add_action( 'admin_menu', $plugin_admin, 'create_menu_entry');
 	}
 
 	/**

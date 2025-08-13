@@ -29,8 +29,7 @@ class SD_Easy_REST_Activator {
 	 */
 	public static function activate() {
 		self::_create_db();
-
-		self::_set_permalink_structure();
+		
 	}
 
 	/**
@@ -70,27 +69,6 @@ class SD_Easy_REST_Activator {
 
 		if ($db_error) {
 			error_log("Error creating table: " . $wpdb->last_error); // Log the error
-		}
-	}
-	
-	/**
-	 * Sets the right permalink structure.
-	 * 
-	 * Sets the Permalinks Structure to /%postname%/ 
-	 * 
-	 * @since 		1.0.0
-	 */
-	private static function _set_permalink_structure() {
-		require_once ABSPATH . 'wp-admin/admin.php';
-
-		$permalink_structure = get_option('permalink_structure');
-
-		if ($permalink_structure !== '/%postname%/') {
-			$permalink_structure = sanitize_option('permalink_structure','/%postname%/');
-
-			$wp_rewrite->set_permalink_structure( $permalink_structure );
-
-			$structure_updated = true;
 		}
 	}
 

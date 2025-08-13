@@ -56,9 +56,9 @@ class SD_Easy_REST_Endpoints_Launcher {
 
         foreach ($active_endpoints as $endpoint_data) {
             register_rest_route(
-                $endpoint_data['route_namespace'],
-                $endpoint_data['endpoint_route'],
-                json_decode($endpoint_data['endpoint_data'],true)
+                $endpoint_data->route_namespace,
+                $endpoint_data->endpoint_route,
+                json_decode($endpoint_data->endpoint_data,true)['endpoint_data']
             );
         }
     }

@@ -99,14 +99,14 @@ class SD_Easy_REST_DB {
 	 * @param string $route_namespace The route namespace to match.
 	 * @param string $endpoint_route The endpoint route to match.
 	 *
-	 * @return string|array|bool An array of endpoint data or a string if found, or false if not found.
+	 * @return array|bool An array of endpoint data or a string if found, or false if not found.
 	 */
 	public function get_endpoint_data (string $route_namespace, string $endpoint_route ) {
 		global $wpdb;
 
 		$sql = "SELECT * FROM $this->table_name WHERE route_namespace = '{$route_namespace}' AND endpoint_route = '{$endpoint_route}'";
 
-		$endpoint_data = $wpdb->get_var($sql);
+		$endpoint_data = $wpdb->get_row($sql, ARRAY_A);
 
 		if ($endpoint_data) {
 			return $endpoint_data;

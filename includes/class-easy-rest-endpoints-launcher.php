@@ -43,6 +43,26 @@ class SD_Easy_REST_Endpoints_Launcher {
     }
 
     /**
+     * Validates the provided parameter value.
+     *
+     * @since       1.0.0
+     * 
+     * @access private
+     * 
+     * @param mixed $param The variable to be validated.
+     *
+     * @return mixed|bool  Returns a bollean if the param is not valid,
+     *                     If is valid returns the param.
+     */
+    private function _validate_param($param) {
+        if($param !== null) {
+            return $param;
+        } else {
+            return false;
+        }
+    }
+
+    /**
      * Rejects the connection in case of a missing param validate method.
      *
      * @since       1.0.0
@@ -64,14 +84,30 @@ class SD_Easy_REST_Endpoints_Launcher {
      *
      * @since       1.0.0
      * 
-     * @param WP_REST_Request $request The request object containing the requested method/class name.
+     * @param WP_REST_Request $request The request object.
      * 
      * @return WP_REST_Response A WP_REST_Response object containing an error message and request details.
      */
     public function no_method_found($request) {
         return new WP_REST_Response(array(
             'message' => 'No method or class was found by that name.',
-            'request' => json_encode($request)
+            'request' => serialize($request)
+        ), 200);
+    }
+
+        /**
+     * Handles the case of an error at the params.
+     *
+     * @since       1.0.0
+     * 
+     * @param WP_REST_Request $request The request object.
+     * 
+     * @return WP_REST_Response A WP_REST_Response object containing an error message and request details.
+     */
+    public function params_error($request) {
+        return new WP_REST_Response(array(
+            'message' => 'Error to instance the class, check the params.',
+            'request' => serialize($request)
         ), 200);
     }
 
@@ -101,11 +137,47 @@ class SD_Easy_REST_Endpoints_Launcher {
             
         // Callback is a string of a function or a class name and the method separated by ',' the followin format 'Class_method,Method_name' 
         if (!function_exists($callback)) {
-            $class_method = explode(',',$callback);
+            $parts = explode(',',$callback);
+            
+            $class_name_and_params = explode( ':', $parts[0]);
 
-            if (count($class_method) === 2 && method_exists($class_method[0], $class_method[1])) {
-                $instance = new $class_method[0];
-                return array( $instance, $class_method[1]);
+            $class_name = $class_name_and_params[0];
+
+            $method = $parts[1];
+
+            if (count($parts) === 2 && method_exists($class_name, $method)) {
+                // The ':' character will define params for instance the class don't add it if not needed.
+                // This is the correct format 'My_Class:param1:param2'
+                if (count($class_name_and_params) >= 2) {
+                    $params = array_slice($class_name_and_params,1);
+
+                    $checked_params = array();
+                    
+                    $params_error = false;
+
+                    foreach ($params as $param) {
+                        $param = $this->_validate_param($param);
+
+                        if ( $param ) {
+                            $checked_params[] = $param;
+                        } else {
+                            $params_error = true;
+                            break;
+                        }
+                    }
+
+                    if ($params_error) {
+                        return array( $this, 'params_error' );
+                    }
+
+                    $reflection = new ReflectionClass($class_name);
+
+                    $instance = $reflection->newInstance(...$checked_params);
+                } else {
+                    $instance = $class_name;
+                }
+                
+                return array( $instance, $method);
             } else {
                 return $is_param ? array( $this, 'refuse_connection') : array( $this, 'no_method_found');
             }
@@ -132,7 +204,7 @@ class SD_Easy_REST_Endpoints_Launcher {
 
         foreach ($active_endpoints as $endpoint_data) {
             $args = json_decode($endpoint_data->endpoint_data,true)['endpoint_data'];
-            
+
             $args['callback'] = $this->_validate_callback($args['callback']);
             
             $new_args = array();

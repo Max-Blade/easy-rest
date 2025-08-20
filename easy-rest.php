@@ -21,7 +21,7 @@
  * Author URI:        https://github.com/Max-Blade/
  * License:           GPL-2.0+
  * License URI:       http://www.gnu.org/licenses/gpl-2.0.txt
- * Text Domain:       easy-rest
+ * Text Domain:       sd_easy-rest
  * Domain Path:       /languages
  */
 

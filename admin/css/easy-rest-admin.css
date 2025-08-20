@@ -1,4 +1,15 @@
-/**
- * All of the CSS for your admin-specific functionality should be
- * included in this file.
- */
+.warp{
+    padding: 1%;
+}
+
+.namespace{
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    border: 1px gray dotted;
+    padding: 1%;
+}
+
+:hover.namespace {
+    background-color: rgb(216, 217, 218);
+}

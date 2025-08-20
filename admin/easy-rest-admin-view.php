@@ -12,11 +12,37 @@
  * @author     Samuel Ramos <samm.blackmail@gmail.com>
  */
 
-function sd_easy_rest_admin_page_view () {
-    global $wp_rewrite;
-    require_once ABSPATH . 'wp-admin/admin.php';
-
-		$permalink_structure = get_option('permalink_structure');
-
-    print_r($permalink_structure);
+/**
+ * This function handles the view.
+ * 
+ * @param array $basic_data The basic endpoints data consist on an array of all namespaces in the BD.
+ * 
+ * @return void
+ */
+function sd_easy_rest_admin_page_view ( array $basic_data = array()) {
+	ob_start();
+	?>
+		<div class="warp">
+			<h2 class="text-center">
+				<?php esc_html_e('Easy REST', 'sd_easy-rest'); ?>
+			</h2>
+			<hr />
+			<h3 class="text-center">
+				<?php esc_html_e('Endpoints namespaces', 'sd_easy-rest'); ?>
+			</h3>
+			<ul class="stripped-list">
+				<?php foreach ($basic_data as $endpoint_namespace) {
+					?>
+						<li class="namespace dashicons-before dashicons-arrow-right"
+							data-route-namespace="<?php esc_attr_e($endpoint_namespace->route_namespace);?>"	
+						>
+							<?php esc_html_e($endpoint_namespace->route_namespace); ?>
+						</li>
+					<?php
+				} ?>
+			</ul>
+		</div>
+	<?php
+	$output = ob_get_clean();
+	echo ($output);
 }

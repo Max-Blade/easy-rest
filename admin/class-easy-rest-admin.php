@@ -31,9 +31,18 @@ class SD_Easy_REST_Admin {
 	private $version;
 
 	/**
+     * An instance of the DB handle object.
+     * 
+     * @since   1.0.0
+     * @access  private
+     * @var     object     $DB  An instance of the DB handle object. 
+     */
+    private $DB;
+
+	/**
 	 * Initialize the class and set its properties.
 	 *
-	 * @since    1.0.0
+	 * @since      1.0.0
 	 * @param      string    $plugin_name       The name of this plugin.
 	 * @param      string    $version    The version of this plugin.
 	 */
@@ -42,10 +51,31 @@ class SD_Easy_REST_Admin {
 		$this->plugin_name = $plugin_name;
 		$this->version = $version;
 
+		$this->DB = new SD_Easy_REST_DB();
 	}
 
+	/**
+	 * Loads all view files.
+	 * 
+	 * @since 	1.0.0
+	 * 
+	 * @return void
+	 */
 	private function view_loader() {
 		require_once SD_EASY_REST_ADMIN_PATH . 'easy-rest-admin-view.php';
+	}
+
+	/**
+	 * This function will load all the vasic data that the view functions need.
+	 * 
+	 * @since 	1.0.0
+	 * 
+	 * @return void
+	 */
+	public function view_handler() {
+		$endpoints_namespaces = $this->DB->get_endpoints_namespaces();
+
+		sd_easy_rest_admin_page_view($endpoints_namespaces);
 	}
 
 	/**
@@ -54,18 +84,7 @@ class SD_Easy_REST_Admin {
 	 * @since    1.0.0
 	 */
 	public function enqueue_styles() {
-
-		/**
-		 * This function is provided for demonstration purposes only.
-		 *
-		 * An instance of this class should be passed to the run() function
-		 * defined in SD_Easy_REST_Loader as all of the hooks are defined
-		 * in that particular class.
-		 *
-		 * The SD_Easy_REST_Loader will then create the relationship
-		 * between the defined hooks and the functions defined in this
-		 * class.
-		 */
+		wp_enqueue_style( 'bootstrap_css', SD_EASY_REST_ADMIN_STYLE_URL . 'bootstrap/css/bootstrap.min.css');
 
 		wp_enqueue_style( $this->plugin_name, SD_EASY_REST_ADMIN_STYLE_URL . 'easy-rest-admin.css', array(), $this->version, 'all' );
 
@@ -77,21 +96,23 @@ class SD_Easy_REST_Admin {
 	 * @since    1.0.0
 	 */
 	public function enqueue_scripts() {
-
-		/**
-		 * This function is provided for demonstration purposes only.
-		 *
-		 * An instance of this class should be passed to the run() function
-		 * defined in SD_Easy_REST_Loader as all of the hooks are defined
-		 * in that particular class.
-		 *
-		 * The SD_Easy_REST_Loader will then create the relationship
-		 * between the defined hooks and the functions defined in this
-		 * class.
-		 */
+		wp_enqueue_script( 'bootstrap_js', SD_EASY_REST_ADMIN_STYLE_URL . 'bootstrap/js/bootstrap.min.js' );
 
 		wp_enqueue_script( $this->plugin_name, SD_EASY_REST_ADMIN_SCRIPT_URL . 'easy-rest-admin.js', array( 'jquery' ), $this->version, false );
+	}
 
+	/**
+	 * Defines the nonce for ajax interactions.
+	 * 
+	 * @since 	1.0.0
+	 */
+	public function inicialize_js_data() {
+		$data = array(
+			'adminUrl' => admin_url('admin-ajax.php'),
+			'get_endpoints_nonce' => wp_create_nonce('get_endpoints')
+		);
+
+		wp_localize_script(  $this->plugin_name, 'ajaxData', $data);
 	}
 
 	/**
@@ -108,11 +129,13 @@ class SD_Easy_REST_Admin {
 			'Easy REST',
 			'manage_options',
 			'easy-rest',
-			'sd_easy_rest_admin_page_view',
+			array($this, 'view_handler'),
 			'dashicons-share',
 			2
 		);
 	}
 
-
+	public function get_endpoint_route () {
+		
+	}
 }

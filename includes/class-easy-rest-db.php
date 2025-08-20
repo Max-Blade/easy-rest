@@ -135,4 +135,24 @@ class SD_Easy_REST_DB {
 			return false;
 		}
     }
+
+	/**
+	 * Retrives all the namespaces in the BD.
+	 * 
+	 * @since 		1.0.0
+	 * @return array|bool
+	 */
+	public function get_endpoints_namespaces() {
+		global $wpdb;
+
+		$sql = "SELECT DISTINCT route_namespace FROM $this->table_name;";
+
+		$namespaces = $wpdb->get_results($sql);
+
+		if( empty( $namespaces ) ) {
+			return false;
+		}
+
+		return $namespaces;
+	}
 }

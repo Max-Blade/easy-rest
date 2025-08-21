@@ -203,7 +203,7 @@ class SD_Easy_REST_Endpoints_Launcher {
         }
 
         foreach ($active_endpoints as $endpoint_data) {
-            $args = json_decode($endpoint_data->endpoint_data,true)['endpoint_data'];
+            $args = json_decode($endpoint_data['endpoint_data'],true)['endpoint_data'];
 
             $args['callback'] = $this->_validate_callback($args['callback']);
             

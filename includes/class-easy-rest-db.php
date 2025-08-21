@@ -127,7 +127,7 @@ class SD_Easy_REST_DB {
 
         $sql = "SELECT * FROM $this->table_name WHERE active = TRUE;";
 
-        $endpoints_data = $wpdb->get_results($sql);
+        $endpoints_data = $wpdb->get_results($sql, ARRAY_A);
 
         if (!empty($endpoints_data)) {
 			return $endpoints_data;
@@ -140,6 +140,7 @@ class SD_Easy_REST_DB {
 	 * Retrives all the namespaces in the BD.
 	 * 
 	 * @since 		1.0.0
+	 * 
 	 * @return array|bool
 	 */
 	public function get_endpoints_namespaces() {
@@ -147,12 +148,37 @@ class SD_Easy_REST_DB {
 
 		$sql = "SELECT DISTINCT route_namespace FROM $this->table_name;";
 
-		$namespaces = $wpdb->get_results($sql);
+		$namespaces = $wpdb->get_results($sql, ARRAY_A);
 
 		if( empty( $namespaces ) ) {
 			return false;
 		}
 
 		return $namespaces;
+	}
+
+	/**
+	 * Retrives all endpoints in determinated namespace.
+	 * 
+	 * @since 		1.0.0
+	 * 
+	 * @param string $endpoint_namespace 	The namespace to where the endpoints belong to.
+	 * 
+	 * @return array|bool Returns an array with all endpopints_routes in the namespace.
+	 */
+	public function get_endpoints_by_namespace ( string $endpoint_namespace) {
+		global $wpdb;
+
+		$endpoint_namespace = $wpdb->_escape($endpoint_namespace);
+
+		$sql = "SELECT endpoint_route FROM $this->table_name WHERE route_namespace = $endpoint_namespace";
+
+		$endpoint_route = $wpdb->get_results($sql,ARRAY_A);
+
+		if ( empty($endpoint_route)) {
+			return false;
+		} else {
+			return $endpoint_route;
+		}
 	}
 }

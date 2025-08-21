@@ -34,9 +34,9 @@ function sd_easy_rest_admin_page_view ( array $basic_data = array()) {
 				<?php foreach ($basic_data as $endpoint_namespace) {
 					?>
 						<li class="namespace dashicons-before dashicons-arrow-right"
-							data-route-namespace="<?php esc_attr_e($endpoint_namespace->route_namespace);?>"	
+							data-route-namespace="<?php esc_attr_e($endpoint_namespace['route_namespace']);?>"	
 						>
-							<?php esc_html_e($endpoint_namespace->route_namespace); ?>
+							<?php esc_html_e($endpoint_namespace['route_namespace']); ?>
 						</li>
 					<?php
 				} ?>

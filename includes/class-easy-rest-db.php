@@ -171,7 +171,7 @@ class SD_Easy_REST_DB {
 
 		$endpoint_namespace = $wpdb->_escape($endpoint_namespace);
 
-		$sql = "SELECT endpoint_route FROM $this->table_name WHERE route_namespace = $endpoint_namespace";
+		$sql = "SELECT endpoint_route FROM $this->table_name WHERE route_namespace = '$endpoint_namespace'";
 
 		$endpoint_route = $wpdb->get_results($sql,ARRAY_A);
 

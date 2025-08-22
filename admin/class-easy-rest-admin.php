@@ -109,7 +109,7 @@ class SD_Easy_REST_Admin {
 	public function inicialize_js_data() {
 		$data = array(
 			'adminUrl' => admin_url('admin-ajax.php'),
-			'get_endpoints_nonce' => wp_create_nonce('get_endpoints')
+			'get_endpoints_nonce' => wp_create_nonce('get_endpoints_routes')
 		);
 
 		wp_localize_script(  $this->plugin_name, 'ajaxData', $data);
@@ -135,7 +135,28 @@ class SD_Easy_REST_Admin {
 		);
 	}
 
-	public function get_endpoint_route () {
-		
+	/**
+	 * Returns a JSON containing all the endpoints routes inside a given namespace.
+	 * 
+	 * @return never
+	 */
+	public function get_endpoints_route () {
+		if (!wp_verify_nonce($_GET['nonce'],'get_endpoints_routes')) {
+			die( __('Something whent wrong, invalid key. Contanct the admin', 'sd_easy-rest'));
+		}
+
+		$endpoints = $this->DB->get_endpoints_by_namespace($_GET['endpoint_namespace']);
+
+		if (!$endpoints) {
+			die(json_encode(array(
+				'error' => true,
+				'message' => 'Something whent wrong. There is no data.'
+			)));
+		} else {
+			die(json_encode(array(
+				'error' => false,
+				'endpoints_routes' => $endpoints
+			)));
+		}
 	}
 }

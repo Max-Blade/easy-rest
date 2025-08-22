@@ -164,7 +164,10 @@ class SD_Easy_REST {
 			$this->loader->add_action( 'admin_enqueue_scripts', $plugin_admin, 'enqueue_styles' );
 			$this->loader->add_action( 'admin_enqueue_scripts', $plugin_admin, 'enqueue_scripts' );
 			$this->loader->add_action( 'admin_enqueue_scripts', $plugin_admin, 'inicialize_js_data');
-			$this->loader->add_action( 'wp_ajax_get_endpoints', $plugin_admin, 'get_endpoint_route');
+		}
+
+		if (array_key_exists( 'action', $_REQUEST)) {
+			$this->loader->add_action( 'wp_ajax_get_endpoints_routes', $plugin_admin, 'get_endpoints_route');	
 		}
 
 		$this->loader->add_action( 'admin_menu', $plugin_admin, 'create_menu_entry');

@@ -173,12 +173,18 @@ class SD_Easy_REST_DB {
 
 		$sql = "SELECT endpoint_route FROM $this->table_name WHERE route_namespace = '$endpoint_namespace'";
 
-		$endpoint_route = $wpdb->get_results($sql,ARRAY_A);
+		$endpoints_route = $wpdb->get_results($sql,ARRAY_A);
 
-		if ( empty($endpoint_route)) {
+		$endpoints = array();
+
+		foreach ($endpoints_route as $route) {
+			$endpoints[] = $route['endpoint_route'];
+		}
+
+		if ( empty($endpoints)) {
 			return false;
 		} else {
-			return $endpoint_route;
+			return $endpoints;
 		}
 	}
 }

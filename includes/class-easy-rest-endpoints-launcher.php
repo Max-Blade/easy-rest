@@ -206,6 +206,7 @@ class SD_Easy_REST_Endpoints_Launcher {
             $args = json_decode($endpoint_data['endpoint_data'],true)['endpoint_data'];
 
             $args['callback'] = $this->_validate_callback($args['callback']);
+            $args['permission_callback'] = $this->_validate_callback($args['permission_callback'], true);
             
             $new_args = array();
 

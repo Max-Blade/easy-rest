@@ -4,12 +4,107 @@
 
 .namespace{
     display: flex;
-    align-items: center;
+    flex-direction: column;
+    align-content: center;
+    height: fit-content;
+}
+
+:hover.namespace{
     cursor: pointer;
+    color: blue;
+}
+
+:hover.namespace-title{
+    text-decoration: underline;
+}
+
+.namespace-holder{
     border: 1px gray dotted;
+    margin-bottom: 0;
+}
+
+:hover.namespace-holder{
+    background-color: rgb(216, 217, 218);
+}
+
+.namespace-title{
+    display: flex;
+    position: absolute;
+    margin: 0;
+    padding-left: 4%;
+    font-size: large;
+}
+
+.namespace-icon{
+    margin-top: 5px;
+}
+
+.endpoint-route{
+    display: flex;
+    justify-content: space-between;
+}
+
+:hover.endpoint-data{
+    text-decoration: underline;
+    cursor: pointer;
+    color: blue;
+}
+
+:hover.endpoint-route{
+    background-color: rgb(189, 189, 189);;
+}
+
+.routes{
     padding: 1%;
 }
 
-:hover.namespace {
-    background-color: rgb(216, 217, 218);
+.route-icon{
+    margin-top: 2px;
+}
+
+.sd-easy-rest-modal{
+    background-color: rgba(65, 66, 66, 0.7);
+    height: 100%;
+    width: 100%;
+    position: absolute;
+    top: 0;
+    z-index: 1; 
+    padding: 15%;
+}
+
+.sd-easy-rest-modal .modal-content{
+    background-color: white;
+    height: 400px;
+    overflow: scroll;
+    width: 100%;
+    position: relative;
+    bottom: 100px;
+    padding: 2%;
+    border-radius: 6px;
+}
+.sd-close-btn{
+    align-self: end;
+    height: 40px;
+    width: 40px;
+    font-weight: 700;
+    font-size: large;
+}
+
+.sd-easy-rest-form{
+    display: inline-block;
+}
+
+.sd-easy-rest-form-group{
+    display: flex;
+    
+}
+
+.sd-easy-rest-heading {
+    display: flex;
+}
+
+.sd-easy-rest-modal-header {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 1%;
 }

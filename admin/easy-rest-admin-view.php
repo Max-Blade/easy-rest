@@ -23,20 +23,31 @@ function sd_easy_rest_admin_page_view ( array $basic_data = array()) {
 	ob_start();
 	?>
 		<div class="warp">
-			<h2 class="text-center">
-				<?php esc_html_e('Easy REST', 'sd_easy-rest'); ?>
-			</h2>
+			<div class="sd-easy-rest-heading">
+				<h3 class="text-center" style="margin:2px 0 0 auto;">
+					<?php esc_html_e('Easy REST', 'sd_easy-rest'); ?>
+				</h3>
+				<button class="btn btn-primary btn-sm add-endpoint" 
+					data-toggle="tooltip"
+					style="margin-left:auto;"
+					title="<?php esc_attr_e('Add new Endpoint', 'sd_easy-rest'); ?>"
+				>
+					<span class="dashicons dashicons-plus"></span>
+				</button>
+			</div>
+			
 			<hr />
-			<h3 class="text-center">
+			<h4 class="text-center">
 				<?php esc_html_e('Endpoints namespaces', 'sd_easy-rest'); ?>
-			</h3>
+			</h4>
 			<ul class="stripped-list">
 				<?php foreach ($basic_data as $endpoint_namespace) {
 					?>
-						<li class="namespace dashicons-before dashicons-arrow-right"
-							data-route-namespace="<?php esc_attr_e($endpoint_namespace['route_namespace']);?>"	
-						>
-							<?php esc_html_e($endpoint_namespace['route_namespace']); ?>
+						<li class="namespace-holder">
+							<div  class="namespace" data-route-namespace="<?php esc_attr_e($endpoint_namespace['route_namespace']);?>">
+								<span id="namespace-icon-<?php esc_attr_e($endpoint_namespace['route_namespace']);?>" class="namespace-icon dashicons-before dashicons-arrow-right"></span>
+								<p class="namespace-title"><?php esc_html_e($endpoint_namespace['route_namespace']); ?></p>
+							</div>
 						</li>
 					<?php
 				} ?>

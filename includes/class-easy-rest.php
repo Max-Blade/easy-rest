@@ -169,6 +169,9 @@ class SD_Easy_REST {
 		if (array_key_exists( 'action', $_REQUEST)) {
 			$this->loader->add_action( 'wp_ajax_get_endpoints_routes', $plugin_admin, 'get_endpoints_route');
 			$this->loader->add_action( 'wp_ajax_get_endpoint_data', $plugin_admin, 'get_endpoint_data');
+			$this->loader->add_action( 'wp_ajax_update_endpoint_data', $plugin_admin, 'update_endpoint_data');
+			$this->loader->add_action( 'wp_ajax_create_endpoint_data', $plugin_admin, 'create_endpoint_data');
+			$this->loader->add_action( 'wp_ajax_delete_endpoint_data', $plugin_admin, 'delete_endpoint_data');
 		}
 
 		$this->loader->add_action( 'admin_menu', $plugin_admin, 'create_menu_entry');

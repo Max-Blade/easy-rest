@@ -58,28 +58,41 @@ class SD_Easy_REST_DB {
 	 *                   - `'route_namespace'`: The namespace for the route.
 	 *                   - `'endpoint_route'`: The route path.
 	 *                   - `'endpoint_data'`: An associative array defining the endpoint's behavior, similar to the arguments passed to `register_rest_route()`.
+	 * 
+	 * @param int $id Is the id of the endpoind to write, if not included an new endpoint will be writed in the bd.
+	 * 
+	 * @return bool|WP_Error Returns the results of writing the data in the BD.
 	 * */
-	public function write_endpoint_data ( array $data ) {
+	public function write_endpoint_data ( array $data, int $id = 0 ) {
 		global $wpdb;
 
-		if ( ! isset( $data['route_namespace'] ) || ! is_string( $data['route_namespace'] ) ) {
+		if ( ! isset( $data['endpoint_details']['route_namespace'] ) || ! is_string( $data['endpoint_details']['route_namespace'] ) ) {
 			return new WP_Error( 'missing_route_namespace', 'Field "route_namespace" It\'s needed and must be a string.' );
 		}
 
-		if ( ! isset( $data['endpoint_route'] ) || ! is_string( $data['endpoint_route'] ) ) {
+		if ( ! isset( $data['endpoint_details']['endpoint_route'] ) || ! is_string( $data['endpoint_details']['endpoint_route'] ) ) {
 			return new WP_Error( 'missing_endpoint_route', 'Field "endpoint_route" It\'s needed and must be a string.' );
 		}
 
-		if ( ! isset( $data['endpoint_data'] ) || ! is_array( $data['endpoint_data'] ) ) {
+		if ( ! isset( $data['endpoint_details'] ) || ! is_array( $data['endpoint_details'] ) ) {
 			return new WP_Error( 'missing_endpoint_data', 'Field "endpoint_data" It\'s needed and must be an array.' );
 		}
 
-		$wpdb->insert( $this->table_name, array(
-			'route_namespace' => $data['route_namespace'],
-			'endpoint_route' => $data['endpoint_route'],
-			'endpoint_data' => json_encode($data)
-		));
-
+		if ( (int) $id ) {
+			$wpdb->update( $this->table_name, array(
+				'route_namespace' => $data['endpoint_details']['route_namespace'],
+				'endpoint_route' => $data['endpoint_details']['endpoint_route'],
+				'active' => $data['active'],
+				'endpoint_data' => json_encode($data['endpoint_details'])
+			), array( 'ID' => $data['id']));
+		} else {
+			$wpdb->insert( $this->table_name, array(
+				'route_namespace' => $data['endpoint_details']['route_namespace'],
+				'endpoint_route' => $data['endpoint_details']['endpoint_route'],
+				'endpoint_data' => json_encode($data['endpoint_details'])
+			));
+		}
+		
 		// Check if the values where Inserted Correctly.
 		if ( $wpdb->last_error ) {
 			return new WP_Error(
@@ -171,20 +184,36 @@ class SD_Easy_REST_DB {
 
 		$endpoint_namespace = $wpdb->_escape($endpoint_namespace);
 
-		$sql = "SELECT endpoint_route FROM $this->table_name WHERE route_namespace = '$endpoint_namespace'";
+		$sql = "SELECT ID, endpoint_route FROM $this->table_name WHERE route_namespace = '$endpoint_namespace'";
 
 		$endpoints_route = $wpdb->get_results($sql,ARRAY_A);
 
-		$endpoints = array();
-
-		foreach ($endpoints_route as $route) {
-			$endpoints[] = $route['endpoint_route'];
-		}
-
-		if ( empty($endpoints)) {
+		if ( empty($endpoints_route)) {
 			return false;
 		} else {
-			return $endpoints;
+			return $endpoints_route;
 		}
+	}
+
+	/**
+	 * Delete the endpoint matching the ID
+	 * 
+	 * @param int $id The ID of the endpoint to delete.
+	 * 
+	 * @return bool
+	 */
+	public function delete_endpoint( int $id = 0) {
+		global $wpdb;
+
+		$results = $wpdb->delete($this->table_name, array(
+			'ID' => $id
+		));
+
+		if ($results) {
+			return true;
+		} else {
+			return false;
+		}
+		
 	}
 }

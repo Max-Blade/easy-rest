@@ -215,6 +215,10 @@ class SD_Easy_REST_Endpoints_Launcher {
                     $arg_data['validate_callback'] = $this->_validate_callback($arg_data['validate_callback'], true);
                 }
 
+                if (array_key_exists('sanitize_callback', $arg_data)) {
+                    $arg_data['sanitize_callback'] = $this->_validate_callback($arg_data['sanitize_callback'], true);
+                }
+                
                 $new_args[$key] = $arg_data;
             }
 

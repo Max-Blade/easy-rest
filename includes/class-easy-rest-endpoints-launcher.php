@@ -225,8 +225,8 @@ class SD_Easy_REST_Endpoints_Launcher {
             $args['args'] = $new_args;
 
             register_rest_route(
-                $endpoint_data->route_namespace,
-                $endpoint_data->endpoint_route,
+                $endpoint_data['route_namespace'],
+                $endpoint_data['endpoint_route'],
                 $args
             );
         }

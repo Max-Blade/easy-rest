@@ -279,7 +279,7 @@ jQuery(document).ready(function ($) {
 			value: !newEndpoint ? endpointInnerData.callback : '',
 			placeholder: __('Input the callback.', 'sd_easy-rest'),
 			label: __('Callback:', 'sd_easy-rest'),
-			tooltip: __('Input the name of the callback function or the class and method like this: MyClassName:arg1:arg2-CallbackMethod.', 'sd_easy-rest')
+			tooltip: __('Input the name of the callback function or the class and method like this: MyClassName:arg1:arg2,CallbackMethod.', 'sd_easy-rest')
 		}));
 
 		$form.append(createInput({
@@ -288,7 +288,7 @@ jQuery(document).ready(function ($) {
 			value: !newEndpoint ? endpointInnerData.permission_callback: '',
 			placeholder: __('Input the permission_callback.', 'sd_easy-rest'),
 			label: __('Permission Callback:', 'sd_easy-rest'),
-			tooltip: __('Input the name of the callback function or the class and method like this: MyClassName:arg1:arg2-CallbackMethod.', 'sd_easy-rest')
+			tooltip: __('Input the name of the callback function or the class and method like this: MyClassName:arg1:arg2,CallbackMethod.', 'sd_easy-rest')
 		}));
 
 		const args = Object.hasOwn(endpointInnerData, 'args' ) ? endpointInnerData.args : {} ;

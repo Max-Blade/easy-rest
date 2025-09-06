@@ -174,7 +174,7 @@ class SD_Easy_REST_Endpoints_Launcher {
 
                     $instance = $reflection->newInstance(...$checked_params);
                 } else {
-                    $instance = $class_name;
+                    $instance = new $class_name;
                 }
                 
                 return array( $instance, $method);

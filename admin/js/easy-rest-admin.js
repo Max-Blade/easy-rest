@@ -12,14 +12,14 @@ jQuery(document).ready(function ($) {
 			endpoint_namespace: namespace
 		}
 
-		$('[id="namespace-icon-'+namespace+'"]').remove();
-
-		let $html = $('<span id="loading-icon" class="spinner is-active"></span>');
-		$element.prepend($html);
-
 		const $list = $('[id="namespace-list-'+namespace+'"]');
 		
 		if(!$list.length) {
+			$('[id="namespace-icon-'+namespace+'"]').remove();
+
+			let $html = $('<span id="loading-icon" class="spinner is-active"></span>');
+			$element.prepend($html);
+
 			$.ajax({
 				url: ajaxData.adminUrl,
 				type: 'get',
@@ -79,9 +79,11 @@ jQuery(document).ready(function ($) {
 				}
 			});
 		} else {
-			$('#loading-icon').remove();
-			const $icon = $('<span id="namespace-icon-'+namespace+'" class="namespace-icon dashicons-before dashicons-arrow-down"></span>');
-			$element.prepend($icon);
+			$list.toggle();
+
+			const $icon = $('span[id="namespace-icon-'+namespace+'"]');
+
+			$icon.toggleClass('dashicons-arrow-down dashicons-arrow-right');
 		}
 	});
 

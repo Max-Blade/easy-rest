@@ -120,12 +120,17 @@ class SD_Easy_REST {
 		require_once SD_EASY_REST_ADMIN_PATH . 'class-easy-rest-admin.php';
 
 		/**
+		 * The class responsible for sacnning all existing endpoints.
+		 */
+		require_once SD_EASY_REST_ADMIN_PATH . 'class-easy-rest-route-scanner.php';
+
+		/**
 		 * The class Responsable for DB interactions.
 		 */
 		require_once SD_EASY_REST_INCLUDES . 'class-easy-rest-db.php';
 
 		/**
-		 * The class Responsable launching and inicializing endpoints.
+		 * The class Responsable launching and inicializing custom endpoints.
 		 */
 		require_once SD_EASY_REST_INCLUDES . 'class-easy-rest-endpoints-launcher.php';
 

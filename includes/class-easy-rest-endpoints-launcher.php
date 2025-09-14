@@ -75,6 +75,16 @@ class SD_Easy_REST_Endpoints_Launcher {
         return false;
     }
 
+    public function error_instancing_object($request) {
+        $route =  $request->get_route();
+
+        $callback = json_decode( $this->DB->get_endpoint_data( substr( $route, 1))['endpoint_data'], true)['endpoint_data']['callback'];
+        
+        return new WP_REST_Response(array(
+            'message' => 'The object couldn\'t be instanced.',
+            'error' => print_r($this->_validate_callback($callback, false,true), true),
+        ), 200);
+    }
     /**
      * Handles the case where no method or class is found by the provided name.
      *
@@ -128,12 +138,14 @@ class SD_Easy_REST_Endpoints_Launcher {
      * 
      * @param bool $is_param A boolean to check whether or not the callback to validate is part of the params in the request. 
      *
+     * @param bool $debug A boolean to output some errors.
+     * 
      * @return array|string An array containing the instantiated object and method name,
      *                     or a string representing the callback if it's a simple callable.
      *                     Returns the method 'no_method_found' if the class and method are not found.
      *                     If $is_param is true then returns the method 'refuse_connection'.
      */
-    private function _validate_callback ( string $callback, bool $is_param = false ) {
+    private function _validate_callback ( string $callback, bool $is_param = false, bool $debug = false ) {
             
         // Callback is a string of a function or a class name and the method separated by ',' the followin format 'Class_method,Method_name' 
         if (!function_exists($callback)) {
@@ -170,11 +182,19 @@ class SD_Easy_REST_Endpoints_Launcher {
                         return array( $this, 'params_error' );
                     }
 
-                    $reflection = new ReflectionClass($class_name);
+                    try {
+                        $reflection = new ReflectionClass($class_name);
 
-                    $instance = $reflection->newInstance(...$checked_params);
+                        $instance = $reflection->newInstance(...$checked_params);
+                    } catch (\Throwable $error) {
+                        return $debug ? $error : array( $this, 'error_instancing_object');
+                    }
                 } else {
-                    $instance = new $class_name;
+                    try {
+                        $instance = new $class_name;
+                    } catch (\Throwable $error) {
+                        return $debug ? $error : array( $this, 'error_instancing_object');
+                    }
                 }
                 
                 return array( $instance, $method);

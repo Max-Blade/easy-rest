@@ -5,86 +5,14 @@ jQuery(document).ready(function ($) {
 		const $element = $(this);
 		
 		const namespace = $element.data('route-namespace');
-		
-		const data = {
-			action: 'get_endpoints_routes',
-			nonce: ajaxData.get_endpoints_nonce,
-			endpoint_namespace: namespace
-		}
 
 		const $list = $('[id="namespace-list-'+namespace+'"]');
 		
-		if(!$list.length) {
-			$('[id="namespace-icon-'+namespace+'"]').remove();
+		$list.toggle();
 
-			let $html = $('<span id="loading-icon" class="spinner is-active"></span>');
-			$element.prepend($html);
+		const $icon = $('span[id="namespace-icon-'+namespace+'"]');
 
-			$.ajax({
-				url: ajaxData.adminUrl,
-				type: 'get',
-				data: data,
-				dataType: 'json',
-				success: function(json) {
-					$('#loading-icon').remove();
-
-					if (json.error) {
-						console.log(json.error);
-					} else {
-						const endpoints = json.endpoints_routes;
-						
-						let $list = $('<ul></ul>').attr('id', 'namespace-list-' + namespace).addClass('routes');
-						
-						endpoints.map((route) => {
-							let $icoNText = `
-								<div class="endpoint-data" style="margin:auto 0;" data-endpoint="${namespace}|${route.endpoint_route}">
-									<span class="route-icon dashicons-before dashicons-arrow-right" id="${route.endpoint_route}"></span>
-									${route.endpoint_route}
-								</div>
-								`;
-							
-							let $listItem = $('<li></li>')
-							
-							$listItem.addClass('endpoint-route');
-							
-							$listItem.html($icoNText);
-
-							$listItem.on('click', '.endpoint-data',function(e) {
-								getEndpointData(this);
-							});
-
-							const $removeButton = $('<button></button>')
-								.attr('data-id', route.ID)
-								.css({
-									margin: '5px',
-									height:	'10%'
-								})
-								.addClass('btn btn-danger sd-remove-endpoint')
-								.html('<span class="dashicons dashicons-trash"></span>');
-
-							$listItem.append($removeButton)
-
-							$list.append($listItem);
-						});
-
-						$element.parent().append($list);
-
-						const $icon = $('<span id="namespace-icon-'+namespace+'" class="namespace-icon dashicons-before dashicons-arrow-down"></span>');
-						$element.prepend($icon);
-					}
-				},
-				error : function(err) {
-					console.error('Error: ' + err);
-					console.log(err);
-				}
-			});
-		} else {
-			$list.toggle();
-
-			const $icon = $('span[id="namespace-icon-'+namespace+'"]');
-
-			$icon.toggleClass('dashicons-arrow-down dashicons-arrow-right');
-		}
+		$icon.toggleClass('dashicons-arrow-down dashicons-arrow-right');
 	});
 
 	$('.add-endpoint').on('click', function(e) {
@@ -99,13 +27,22 @@ jQuery(document).ready(function ($) {
 	function getEndpointData($this) {
 		const $element = $($this);
 		
-		const [namespace,endpint] =  $element.data('endpoint').split('|');
+		let parts = $element.data('endpoint').split('|');
+		
+		if (parts.length > 2) {
+			var namespace = parts[0];
+			parts.shift();
+			
+			var endpoint = parts.join('|');
+		} else {
+			var [namespace,endpoint] =  parts;
+		}		
 
 		const data = {
 			action: 'get_endpoint_data',
 			nonce: ajaxData.get_endpoint_data_nonce,
 			endpoint_namespace: namespace,
-			endpoint: endpint
+			endpoint: endpoint
 		}
 
 		$.ajax({
@@ -115,8 +52,10 @@ jQuery(document).ready(function ($) {
 			dataType: 'json',
 			success: function (json) {
 				if (json.error) {
-					console.log(json.error);
+					console.log(json);
 				} else {
+					console.log(json);
+					
 					const endpointData = json.endpoint_data;
 					const endpointInnerData = JSON.parse(endpointData.endpoint_data).endpoint_data;
 
@@ -180,17 +119,31 @@ jQuery(document).ready(function ($) {
 	}
 
 	function createInput({ id, name, value, placeholder, label, tooltip }) {
-		return `
-			<div class="form-group sd-easy-rest-form-group">
-				<label for="${id}" class="col-sm-2 control-label">
-					<span data-toggle="tooltip" title="${tooltip}">${label}</span>
-				</label>
-				<div class="col-sm-10 sd-easy-rest-form">
-					<input id="${id}" type="text" name="${name}" class="form-control" value="${value}" placeholder="${placeholder}">
-				</div>
-			</div>
-			<hr/>
-		`;
+		const $form = $('<div class="form-group sd-easy-rest-form-group"></div>');
+
+		const $label = $('<label></label>')
+			.addClass("col-sm-2 control-label")
+			.attr('for', id)
+			.html(`<span data-toggle="tooltip" title="${tooltip}">${label}</span>`);
+
+		const $inputContainer = $('<div></div>')
+			.addClass("col-sm-10 sd-easy-rest-form")
+
+		const $input = $('<input>')
+			.addClass('form-control')
+			.attr('type', 'text')
+			.attr('id', id)
+			.attr('name', name)
+			.attr('placeholder', placeholder)
+			.attr('value', value);
+
+		$inputContainer.append($input);
+
+		$form.append($label);
+		$form.append($inputContainer);
+
+		
+		return $('<div></div>').append($form).append('<hr/>');
 	}
 
 	function createSelect({ id, name, options, selected, label, tooltip }) {
@@ -353,6 +306,10 @@ jQuery(document).ready(function ($) {
 		}
 	}
 
+	$('.endpoint-data').on('click',function(e) {
+		getEndpointData(this);
+	});
+
 	$(document).on( 'click', '.btn.btn-primary.add-args', function (e){
 		e.preventDefault();		
 
@@ -410,12 +367,12 @@ jQuery(document).ready(function ($) {
 		e.preventDefault();
 		e.stopPropagation();
 
-		const ID = $(this).data('id');
+		const endpoint = $(this).data('route');
 
 		const data = {
 			action: 'delete_endpoint_data',
 			nonce: ajaxData.delete_endpoint,
-			id: ID
+			endpoint: endpoint.split('|')
 		}
 
 		if(confirm(__("Are you sure you want to delete the endpoint, this process can't be undone.", 'sd_easy-rest'))) {

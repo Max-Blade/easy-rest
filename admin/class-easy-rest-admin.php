@@ -3,12 +3,11 @@
 /**
  * The admin-specific functionality of the plugin.
  *
- * Defines the plugin name, version, and two examples hooks for how to
- * enqueue the admin-specific stylesheet and JavaScript.
+ * Loads the view and all the admin logic.
  *
  * @package    SD_Easy_REST
  * @subpackage SD_Easy_REST/admin
- * @author     Your Name <email@example.com>
+ * @author     Samuel Ramos <sammm.blackmail@gmail.com>
  */
 class SD_Easy_REST_Admin {
 
@@ -35,7 +34,7 @@ class SD_Easy_REST_Admin {
      * 
      * @since   1.0.0
      * @access  private
-     * @var     object     $DB  An instance of the DB handle object. 
+     * @var     object     $DB 
      */
     private $DB;
 
@@ -90,7 +89,13 @@ class SD_Easy_REST_Admin {
 	 * @return void
 	 */
 	public function view_handler() {
-		$endpoints_namespaces = $this->DB->get_endpoints_namespaces();
+		$scnr = new SD_Easy_REST_Route_Scanner( $this->DB );
+
+		$endpoints_namespaces = array();
+
+		$endpoints_namespaces['core'] = $scnr->get_core_routes();
+		$endpoints_namespaces['other'] = $scnr->get_third_party_routes();
+		$endpoints_namespaces['self'] = $scnr->get_self_routes();
 
 		sd_easy_rest_admin_page_view($endpoints_namespaces);
 	}
@@ -101,7 +106,7 @@ class SD_Easy_REST_Admin {
 	 * @since    1.0.0
 	 */
 	public function enqueue_styles() {
-		wp_enqueue_style( 'bootstrap_css', SD_EASY_REST_ADMIN_STYLE_URL . 'bootstrap/css/bootstrap.min.css');
+		wp_enqueue_style( 'bootstrap_css', SD_EASY_REST_ADMIN_STYLE_URL . 'bootstrap/css/bootstrap.min.css', array(), '5.3.3', false);
 
 		wp_enqueue_style( $this->plugin_name, SD_EASY_REST_ADMIN_STYLE_URL . 'easy-rest-admin.css', array(), $this->version, 'all' );
 
@@ -113,9 +118,10 @@ class SD_Easy_REST_Admin {
 	 * @since    1.0.0
 	 */
 	public function enqueue_scripts() {
-		wp_enqueue_script( 'bootstrap_js', SD_EASY_REST_ADMIN_STYLE_URL . 'bootstrap/js/bootstrap.min.js' );
+		wp_enqueue_script( 'bootstrap_js', SD_EASY_REST_ADMIN_STYLE_URL . 'bootstrap/js/bootstrap.min.js', array(), '5.3.3', false);
 
 		wp_enqueue_script( $this->plugin_name, SD_EASY_REST_ADMIN_SCRIPT_URL . 'easy-rest-admin.js', array( 'jquery' ), $this->version, false );
+		wp_enqueue_script( $this->plugin_name . 'tabs-menu', SD_EASY_REST_ADMIN_SCRIPT_URL . 'easy-rest-tabs.js', array( 'jquery' ), $this->version, false );
 	}
 
 	/**
@@ -276,7 +282,6 @@ class SD_Easy_REST_Admin {
 	public function inicialize_js_data() {
 		$data = array(
 			'adminUrl' => admin_url('admin-ajax.php'),
-			'endpoints_namespaces' => $this->DB->get_endpoints_namespaces(),
 			'get_endpoints_nonce' => wp_create_nonce('get_endpoints_routes'),
 			'get_endpoint_data_nonce' => wp_create_nonce('get_endpoint_data'),
 			'update_endpoint' => wp_create_nonce('update_endpoint_data'),
@@ -298,10 +303,10 @@ class SD_Easy_REST_Admin {
 			die($this->_default_invalid_nonce_response());
 		}
 
-		$id = array_key_exists('id', $_POST) ? $_POST['id'] : 0;
+		[$namespace, $endpoint] = array_key_exists('endpoint', $_POST) ? $_POST['endpoint'] : false;
 
-		if ( is_int((int) $id) && $id > 0 ) {
-			$this->DB->delete_endpoint((int)$id);
+		if ( is_string($namespace) && is_string($endpoint) ) {
+			$this->DB->delete_endpoint( $namespace, $endpoint );
 
 			die(json_encode(array(
 				'error' => false,
@@ -310,7 +315,7 @@ class SD_Easy_REST_Admin {
 		} else {
 			die(json_encode(array(
 				'error' => true,
-				'message' => __('Something whent wrong, missing ID.', 'sd_easy-rest')
+				'message' => __('Something whent wrong, missing Data.', 'sd_easy-rest')
 			)));
 		}
 	}
@@ -414,11 +419,19 @@ class SD_Easy_REST_Admin {
 			die($this->_default_invalid_nonce_response());
 		}
 
-		$namespace = array_key_exists('endpoint_namespace', $_GET) ? $_GET['endpoint_namespace'] : false;
-		$endpoint = array_key_exists('endpoint', $_GET) ? $_GET['endpoint'] : false;
+		$namespace = array_key_exists('endpoint_namespace', $_GET) ? stripslashes($_GET['endpoint_namespace']) : false;
+		$endpoint = array_key_exists('endpoint', $_GET) ? stripslashes($_GET['endpoint']) : false;
 
 		if ($namespace != false && $endpoint != false ) {
-			$endpoint_data = $this->DB->get_endpoint_data($namespace, $endpoint);
+			$endpoint_data = $this->DB->get_endpoint_data( $namespace . $endpoint);
+
+			if (!$endpoint_data) {
+				$scanner = new SD_Easy_REST_Route_Scanner($this->DB);
+
+				$route = html_entity_decode( $namespace . $endpoint);
+
+				$endpoint_data = $scanner->get_endpoint_data( $route );
+			}
 		} else {
 			$endpoint_data = false;
 		}

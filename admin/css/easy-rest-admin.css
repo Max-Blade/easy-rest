@@ -42,6 +42,7 @@
 .endpoint-route{
     display: flex;
     justify-content: space-between;
+    margin: 0;
 }
 
 :hover.endpoint-data{
@@ -66,7 +67,7 @@
     background-color: rgba(65, 66, 66, 0.7);
     height: 100%;
     width: 100%;
-    position: absolute;
+    position: fixed;
     top: 0;
     z-index: 1; 
     padding: 15%;
@@ -107,4 +108,18 @@
     display: flex;
     justify-content: space-between;
     margin-bottom: 1%;
+}
+.nav-tab a{
+    text-decoration: none;
+    display: flex;
+}
+
+.nav-tab{
+    padding: 0 1%;
+}
+
+.nav-tab a:focus{
+    color: #043959;
+    box-shadow: none;
+    outline: unset;
 }

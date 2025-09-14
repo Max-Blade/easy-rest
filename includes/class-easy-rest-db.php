@@ -106,18 +106,19 @@ class SD_Easy_REST_DB {
 
 
 	/**
-	 * Retrieves endpoint data from the database based on route_namespace and endpoint_route.
+	 * Retrieves endpoint data from the database based on endpoint_route.
+	 * 
+	 * The match condition is the concatenation of route_namespace and endpoint_route that matches the provided route.
 	 *
 	 * @since 		1.0.0
-	 * @param string $route_namespace The route namespace to match.
 	 * @param string $endpoint_route The endpoint route to match.
 	 *
 	 * @return array|bool An array of endpoint data or a string if found, or false if not found.
 	 */
-	public function get_endpoint_data (string $route_namespace, string $endpoint_route ) {
+	public function get_endpoint_data ( string $endpoint_route ) {
 		global $wpdb;
 
-		$sql = "SELECT * FROM $this->table_name WHERE route_namespace = '{$route_namespace}' AND endpoint_route = '{$endpoint_route}'";
+		$sql = "SELECT * FROM $this->table_name WHERE CONCAT(route_namespace, endpoint_route) = '{$endpoint_route}'";
 
 		$endpoint_data = $wpdb->get_row($sql, ARRAY_A);
 
@@ -196,17 +197,20 @@ class SD_Easy_REST_DB {
 	}
 
 	/**
-	 * Delete the endpoint matching the ID
+	 * Delete the endpoint matching the namecpace and endpoint route given.
 	 * 
-	 * @param int $id The ID of the endpoint to delete.
+	 * @param string $namespace The namespace of the element.
+	 * 
+	 * @param string $endpoint The endpoint route of the element.
 	 * 
 	 * @return bool
 	 */
-	public function delete_endpoint( int $id = 0) {
+	public function delete_endpoint( string $namespace, string $endpoint) {
 		global $wpdb;
 
 		$results = $wpdb->delete($this->table_name, array(
-			'ID' => $id
+			'route_namespace' => $namespace,
+			'endpoint_route' => $endpoint
 		));
 
 		if ($results) {
@@ -214,6 +218,28 @@ class SD_Easy_REST_DB {
 		} else {
 			return false;
 		}
-		
+	}
+
+	/**
+	 * Checks wheter or not a given endpoint is registered in the DB.
+	 * 
+	 * @param string $endpoint_route
+	 * 
+	 * @return bool
+	 */
+	public function is_in_bd( $endpoint_route = '' ) {
+		global $wpdb;
+
+		$route = $wpdb->_escape($endpoint_route);
+
+		$sql = "SELECT ID FROM `$this->table_name` WHERE CONCAT(route_namespace, endpoint_route) = '$route';";
+
+		$results = $wpdb->get_results($sql, ARRAY_A);
+
+		if (!empty($results)) {
+			return true;
+		} else {
+			return false;
+		}
 	}
 }

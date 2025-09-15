@@ -223,7 +223,7 @@ jQuery(document).ready(function ($) {
 			id: 'active',
 			name: 'active',
 			options: ['1', '0'],
-			selected: endpointData.active ? '1' : '0',
+			selected: Boolean(Number(endpointData.active)) ? '1' : '0',
 			label: __('Active:', 'sd_easy-rest'),
 			tooltip: __('Activate the endpoint.', 'sd_easy-rest')
 		}));

@@ -80,9 +80,11 @@ class SD_Easy_REST_Endpoints_Launcher {
 
         $callback = json_decode( $this->DB->get_endpoint_data( substr( $route, 1))['endpoint_data'], true)['endpoint_data']['callback'];
         
+        $error = $this->_validate_callback($callback, false,true);
+
         return new WP_REST_Response(array(
             'message' => 'The object couldn\'t be instanced.',
-            'error' => print_r($this->_validate_callback($callback, false,true), true),
+            'error' => print_r($error,true),
         ), 200);
     }
     /**
@@ -187,15 +189,19 @@ class SD_Easy_REST_Endpoints_Launcher {
 
                         $instance = $reflection->newInstance(...$checked_params);
                     } catch (\Throwable $error) {
-                        return $debug ? $error : array( $this, 'error_instancing_object');
+                        $error_instance = new WP_Error( 'error_instancing_object', 'The object couldn\'t be instanced. \n ' . $error->getMessage());
+
+                        return $debug ? $error_instance : array( $this, 'error_instancing_object');
                     }
                 } else {
                     try {
                         $instance = new $class_name;
                     } catch (\Throwable $error) {
-                        return $debug ? $error : array( $this, 'error_instancing_object');
+                        $error_instance = new WP_Error( 'error_instancing_object', 'The object couldn\'t be instanced. \n' . $error->getMessage());
+                        
+                        return $debug ? $error_instance : array( $this, 'error_instancing_object');
                     }
-                }
+                } 
                 
                 return array( $instance, $method);
             } else {
@@ -207,26 +213,37 @@ class SD_Easy_REST_Endpoints_Launcher {
     }
 
     /**
-     * This function inicialize the active endpoints.
+     * This function inicialize the endpoints.
      * 
-     * This function register all active endpoints using register_rest_route function,
+     * This function register all endpoints using register_rest_route function,
      * If no callback methods or functions are found returns a error message and the data of the request,
      * if the validate_callback isn't found rejects the request. 
+     * 
+     * IF the endpoint is not active the route will be block by passing __return_false as permission callback.
      * 
      * @since   1.0.0
      */
     public function launch_endpoints() {
-        $active_endpoints = $this->DB->load_active_endpoints();
+        $endpoints = $this->DB->load_all_endpoints();
 
-        if (empty($active_endpoints)) {
+        if (empty($endpoints)) {
             return;
         }
 
-        foreach ($active_endpoints as $endpoint_data) {
+        foreach ($endpoints as $endpoint_data) {
             $args = json_decode($endpoint_data['endpoint_data'],true)['endpoint_data'];
 
             $args['callback'] = $this->_validate_callback($args['callback']);
-            $args['permission_callback'] = $this->_validate_callback($args['permission_callback'], true);
+
+
+            $active = (bool)$endpoint_data['active'] ? true : false;
+        
+            if ($active) {
+                $args['permission_callback'] = $this->_validate_callback($args['permission_callback'], true);
+            } else {
+                $args['permission_callback'] = '__return_false';
+            }
+            
             
             $new_args = array();
 

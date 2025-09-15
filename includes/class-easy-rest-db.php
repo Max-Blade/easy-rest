@@ -130,16 +130,16 @@ class SD_Easy_REST_DB {
 	}
 
     /**
-	 * Retrieves all endpoints active.
+	 * Retrieves all endpoints.
 	 *
 	 * @since 		1.0.0
 	 *
 	 * @return array|bool An array of endpoint data if found, or false if not found.
 	 */
-    public function load_active_endpoints() {
+    public function load_all_endpoints() {
         global $wpdb;
 
-        $sql = "SELECT * FROM $this->table_name WHERE active = TRUE;";
+        $sql = "SELECT * FROM $this->table_name";
 
         $endpoints_data = $wpdb->get_results($sql, ARRAY_A);
 

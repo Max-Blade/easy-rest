@@ -32,6 +32,15 @@ class SD_Easy_REST_DB {
     protected $table_name;
 
 	/**
+	 * An array that contains the endppoints stored in the BD.
+	 * 
+	 * @since 1.1.0
+	 * @access private
+	 * @var array $stored_endpoints Contains all the endpoints the ID is the keys and the values are a the concatenation of namespaces and routes. Also includes if they are active.
+	 */
+	private $stored_endpoints = array();
+
+	/**
 	 * Define the DB handler.
 	 *
 	 * Set the tablename for interactions with the DB.
@@ -46,6 +55,27 @@ class SD_Easy_REST_DB {
         } else {
             $this->table_name = $wpdb->prefix . 'sd_easy_rest';
         }
+
+		$this->_get_stored_endpoints();
+	}
+
+	/**
+	 * Loads all the endpoints from the BD and if they are active.
+	 * 
+	 * @since 1.1.0
+	 * @access private
+	 * @return void
+	 */
+	private function _get_stored_endpoints() {
+		global $wpdb;
+
+		$sql = "SELECT CONCAT(route_namespace,endpoint_route) AS 'route', active FROM $this->table_name";
+
+		$results = $wpdb->get_results($sql, ARRAY_A);
+
+		foreach ($results as $result) {
+			$this->stored_endpoints[$result['route']] = $result['active'];
+		}
 	}
 
     /**
@@ -111,6 +141,7 @@ class SD_Easy_REST_DB {
 	 * The match condition is the concatenation of route_namespace and endpoint_route that matches the provided route.
 	 *
 	 * @since 		1.0.0
+	 * 
 	 * @param string $endpoint_route The endpoint route to match.
 	 *
 	 * @return array|bool An array of endpoint data or a string if found, or false if not found.
@@ -223,23 +254,26 @@ class SD_Easy_REST_DB {
 	/**
 	 * Checks wheter or not a given endpoint is registered in the DB.
 	 * 
+	 * @since 1.1.0
+	 * 
 	 * @param string $endpoint_route
 	 * 
 	 * @return bool
 	 */
 	public function is_in_bd( $endpoint_route = '' ) {
-		global $wpdb;
+		return array_key_exists($endpoint_route, $this->stored_endpoints);
+	}
 
-		$route = $wpdb->_escape($endpoint_route);
-
-		$sql = "SELECT ID FROM `$this->table_name` WHERE CONCAT(route_namespace, endpoint_route) = '$route';";
-
-		$results = $wpdb->get_results($sql, ARRAY_A);
-
-		if (!empty($results)) {
-			return true;
-		} else {
-			return false;
-		}
+	/**
+	 * Checks wheter or not a given endpoint is active.
+	 * 
+	 * @since 1.1.0
+	 * 
+	 * @param string $endpoint_route
+	 * 
+	 * @return string
+	 */
+	public function is_active_endpoint( $endpoint_route = '' ) {
+		return $this->is_in_bd($endpoint_route) ? $this->stored_endpoints[$endpoint_route] : '0';
 	}
 }

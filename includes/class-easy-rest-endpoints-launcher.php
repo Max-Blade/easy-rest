@@ -238,12 +238,7 @@ class SD_Easy_REST_Endpoints_Launcher {
 
             $active = (bool)$endpoint_data['active'] ? true : false;
         
-            if ($active) {
-                $args['permission_callback'] = $this->_validate_callback($args['permission_callback'], true);
-            } else {
-                $args['permission_callback'] = '__return_false';
-            }
-            
+            $args['permission_callback'] = $active ? $this->_validate_callback($args['permission_callback'], true) : '__return_false';
             
             $new_args = array();
 
@@ -261,10 +256,29 @@ class SD_Easy_REST_Endpoints_Launcher {
 
             $args['args'] = $new_args;
 
+            
+            if ( array_key_exists('schema', $endpoint_data)) {
+                $schema_data = json_decode( $endpoint_data['schema'], true);
+
+                if (json_last_error() === JSON_ERROR_NONE) {
+                    $schema = $schema_data;
+                } else {
+                    $schema = array();
+                }
+            } else {
+                $schema = array();
+            }
+
+            $allow_batch = array_key_exists('allow_batch', $endpoint_data) ? $endpoint_data['allow_batch']: array();
+
             register_rest_route(
                 $endpoint_data['route_namespace'],
                 $endpoint_data['endpoint_route'],
-                $args
+                array(
+                    $args,
+                    'schema' => $schema,
+                    'allow_batch' => $allow_batch
+                )
             );
         }
     }

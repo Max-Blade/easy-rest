@@ -96,7 +96,11 @@ class SD_Easy_REST_Route_Scanner {
                     
                     $filename = $mirror->getFileName();
 
-                    if (!str_contains( $filename, WP_PLUGIN_DIR)) {
+                    $from_plugins = str_contains( $filename, WP_PLUGIN_DIR);
+
+                    $in_bd = false;
+
+                    if (!$from_plugins) {
                         $this->core_routes[$namespace][] = $endpoint;
                     } else {
                         $in_bd = $this->DB->is_in_bd($stripped_route);
@@ -107,21 +111,21 @@ class SD_Easy_REST_Route_Scanner {
                         }
                     }
 
-                    if ( $mirror instanceof ReflectionClass) {
-                        $endpoint_data[0]['callback'][0] = $mirror->getName();
+                    $endpoint_data[0]['callback'] = $this->validate_callback( $callback);
+
+                    if (array_key_exists( 'permission_callback', $endpoint_data[0]) ) {
+                        $endpoint_data[0]['permission_callback'] = $this->validate_callback($endpoint_data[0]['permission_callback']);
                     }
 
-                    if (array_key_exists( 'permission_callback', $endpoint_data[0]) && is_array($endpoint_data[0]['permission_callback'])) {
-                        $permission_mirror = new ReflectionClass($endpoint_data[0]['permission_callback'][0]);
-                        $per = 
-                        $endpoint_data[0]['permission_callback'][0] = $permission_mirror->getName();
-                    } else if (array_key_exists( 'permission_callback', $endpoint_data[0]) && is_string($endpoint_data[0]['permission_callback'])) {
-                        $permission_mirror = new ReflectionFunction($endpoint_data[0]['permission_callback']);
-                        
-                        $endpoint_data[0]['permission_callback'] = $permission_mirror->getName();
-                    } else if (array_key_exists( 'permission_callback', $endpoint_data[0]) &&  is_object($endpoint_data[0]['permission_callback'])) {
-                        $endpoint_data[0]['permission_callback'] = 'Anonim function given.';
+                    if (array_key_exists('schema', $endpoint_data[0])) {
+                        $endpoint_data[0]['schema'] = $this->get_schema($endpoint_data[0]['schema']);
                     }
+
+                    if (array_key_exists('allow_batch', $endpoint_data[0])) {
+                        $endpoint_data[0]['allow_batchs'] = 'batches';
+                    }
+                    
+                    $active = $in_bd ? $this->DB->is_active_endpoint($stripped_route) : '1';
 
                     $route_data = array(
                         'route_namespace' => $namespace,
@@ -129,10 +133,9 @@ class SD_Easy_REST_Route_Scanner {
                         'endpoint_data' => json_encode( array(
                             'route_namespace' => $namespace,
                             'endpoint_route' => $endpoint,
-                            'endpoint_data' => $endpoint_data[0]
+                            'endpoint_data' => $endpoint_data[0],
                         )),
-                        'active' => "1",
-                        'outher_endpoint' => "1"
+                        'active' => $active,
                     );
 
                     $this->routes_data[ html_entity_decode( $stripped_route) ] = $route_data;
@@ -142,8 +145,47 @@ class SD_Easy_REST_Route_Scanner {
     }
 
     /**
+     * Execute the callback to get the schema.
+     * 
+     * @param callable $callback
+     * 
+     * @return array|WP_Error
+     */
+    private function get_schema ($callback) {
+        try {
+            return call_user_func($callback);
+        } catch (\Throwable $th) {
+            return new WP_Error( $th->getCode(), $th->getMessage());
+        }
+    }
+
+    /**
+     * Validates the callback.
+     * 
+     * @since 1.1.0
+     * @param callable $callback
+     * @return string|array
+     */
+    private function validate_callback ($callback) {
+        if ( is_array($callback)) {
+            $permission_mirror = new ReflectionClass($callback[0]);
+
+            $callback[0] = $permission_mirror->getName();
+        } else if ( is_string($callback)) {
+            $permission_mirror = new ReflectionFunction($callback);
+            
+            $callback = $permission_mirror->getName();
+        } else if ( is_object($callback)) {
+            $callback = 'Anonymous function given.';
+        }
+
+        return $callback;
+    }
+
+    /**
      * Returns an array with all the core routes.
      * 
+     * @since 1.1.0
      * @return array
      */
     public function get_core_routes() {
@@ -153,6 +195,7 @@ class SD_Easy_REST_Route_Scanner {
     /**
      * Returns an array with all the routes defined or modified with this plugin.
      * 
+     * @since 1.1.0
      * @return array
      */
     public function get_self_routes() {
@@ -162,14 +205,21 @@ class SD_Easy_REST_Route_Scanner {
     /**
      * Returns an array with all the third party routes.
      * 
+     * @since 1.1.0
      * @return array
      */
     public function get_third_party_routes() {
         return $this->third_party_routes;
     }
 
+    /**
+     * Returns the data obout the given route.
+     * 
+     * @since 1.1.0
+     * @param string $route
+     * @return array
+     */
     public function get_endpoint_data( string $route ) {
-        $data = $this->routes_data[$route];
-        return $data;
+        return $this->routes_data[$route];
     }
 }

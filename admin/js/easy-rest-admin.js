@@ -99,7 +99,14 @@ jQuery(document).ready(function ($) {
 
 		const InitValue = argData[argName] ? JSON.stringify(argData[argName], null, 2) : '{\n\n}';
 		
-		const $textarea = $('<textarea></textarea>')
+		const $textarea = createTextArea({
+			id: 'arg__' + argName,
+			name: `args-${argName}`,
+			value: InitValue,
+			is_arg: true,
+		});
+		
+		$('<textarea></textarea>')
 			.attr('name', `args-${argName}`)
 			.addClass('form-control')
 			.css({marginBottom: '1%'})
@@ -116,6 +123,38 @@ jQuery(document).ready(function ($) {
 
 		$container.append($title, $textarea, $btnDelete);
 		$padre.append($container);
+	}
+
+	function createTextArea({id, name, value, placeholder, tooltip, label, is_arg = false,}) {
+		const $textarea = $('<textarea></textarea>')
+			.attr('id', id)
+			.attr('name', name)
+			.addClass('form-control')
+			.css({marginBottom: '1%'})
+			.val(JSON.stringify(value, null, 2));
+		
+		if (is_arg) {
+			return $textarea;
+		} else {
+			$textarea.attr('placeholder', placeholder);
+
+			const $form = $('<div class="form-group sd-easy-rest-form-group"></div>');
+
+			const $label = $('<label></label>')
+				.addClass("col-sm-2 control-label")
+				.attr('for', id)
+				.html(`<span data-toggle="tooltip" title="${tooltip}">${label}</span>`);
+
+			const $textareaContainer = $('<div></div>')
+				.addClass("col-sm-10 sd-easy-rest-form");
+
+			$textareaContainer.append($textarea);
+
+			$form.append($label);
+			$form.append($textareaContainer);
+
+			return $('<div></div>').append($form).append('<hr/>');
+		}
 	}
 
 	function createInput({ id, name, value, placeholder, label, tooltip }) {
@@ -135,7 +174,7 @@ jQuery(document).ready(function ($) {
 			.attr('id', id)
 			.attr('name', name)
 			.attr('placeholder', placeholder)
-			.attr('value', value);
+			.val( value);
 
 		$inputContainer.append($input);
 
@@ -148,7 +187,7 @@ jQuery(document).ready(function ($) {
 
 	function createSelect({ id, name, options, selected, label, tooltip }) {
 		const opts = options.map(opt => {
-			if (name === 'active') {
+			if (name === 'active' || name == 'allow_batch') {
 				let optText = opt == '1' ? __('Enable') : __('Disable');
 
 				return `<option value="${opt}" ${opt === selected ? 'selected' : ''}>${optText}</option>`;
@@ -210,13 +249,24 @@ jQuery(document).ready(function ($) {
 			tooltip: __('Input the name of the endpoint beginning by "/".', 'sd_easy-rest')
 		}));
 
-		$form.append(createSelect({
-			id: 'method',
-			name: 'method',
-			options: ['GET', 'POST', 'PUT', 'DELETE'],
-			selected: !newEndpoint ? endpointInnerData.methods : 'GET',
-			label: __('Method:', 'sd_easy-rest'),
-			tooltip: __('Select the http method.', 'sd_easy-rest')
+		console.log(endpointInnerData.schema);
+		
+		$form.append(createTextArea({
+			id: 'schema',
+			name: 'schema',
+			value: !newEndpoint ? endpointInnerData.schema : '',
+			placeholder: __('Input the schema as a json.', 'sd_easy-rest'),
+			label: __('Schema:', 'sd_easy-rest'),
+			tooltip: __('Input the schema as a json including the \'{\' at the begining and \'}\' at the end.', 'sd_easy-rest')
+		}));
+
+		$form.append(createTextArea({
+			id: 'allow_batch',
+			name: 'allow_batch',
+			value: !newEndpoint ? endpointInnerData.allow_batch : '',
+			tooltip: __('Input a json to define the versions of the API to be allowed to have batch requests.', 'sd_easy-rest'),
+			label: __('Allow Batch:', 'sd_easy-rest'),
+			placeholder: __('Allow or block batch requests.', 'sd_easy-rest')
 		}));
 
 		$form.append(createSelect({
@@ -226,6 +276,15 @@ jQuery(document).ready(function ($) {
 			selected: Boolean(Number(endpointData.active)) ? '1' : '0',
 			label: __('Active:', 'sd_easy-rest'),
 			tooltip: __('Activate the endpoint.', 'sd_easy-rest')
+		}));
+
+		$form.append(createSelect({
+			id: 'method',
+			name: 'method',
+			options: ['GET', 'POST', 'PUT', 'DELETE'],
+			selected: !newEndpoint ? endpointInnerData.methods : 'GET',
+			label: __('Method:', 'sd_easy-rest'),
+			tooltip: __('Select the http method.', 'sd_easy-rest')
 		}));
 
 		$form.append(createInput({

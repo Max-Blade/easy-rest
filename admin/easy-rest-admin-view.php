@@ -86,6 +86,8 @@ function sd_easy_rest_admin_page_view ( array $basic_data = array()) {
 }
 
 function display_routes( array $endpoints_data, bool $delete_btn = false ) {
+	$DB = new SD_Easy_REST_DB();
+
 	ob_start();
 	?>
 		<ul class="stripped-list">
@@ -101,10 +103,14 @@ function display_routes( array $endpoints_data, bool $delete_btn = false ) {
 					
 						<ul class="routes" id="namespace-list-<?php echo($namespace); ?>" style="display: none;">
 							<?php foreach ($endpoints as $endpoint): 
-								$endpoint = htmlspecialchars( $endpoint);	
+								$endpoint = htmlspecialchars( $endpoint);
+
+								if ($DB->is_in_bd( $namespace . $endpoint)) {
+									$active = $DB->is_active_endpoint( $namespace. $endpoint);
+								}
 							?>
 								<li class="endpoint-route">
-									<div class="endpoint-data" style="margin: auto 0; width: 100%;" data-endpoint="<?php echo($namespace . '|' . $endpoint); ?>">
+									<div class="endpoint-data" style="margin: auto 0; width: 100%; <?php echo($active == "0" ? 'color: gray;': ''); ?>" data-endpoint="<?php echo($namespace . '|' . $endpoint); ?>">
 										<span class="route-icon dashicons-before dashicons-arrow-right" id="<?php echo($endpoint); ?>"></span>
 										<?php echo($endpoint); ?>
 									</div>

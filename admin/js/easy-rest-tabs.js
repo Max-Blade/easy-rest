@@ -1,6 +1,6 @@
 jQuery(document).ready(function ($) {
 
-    $('.easy-rest-tab-menu .nav-tab').on('click', function(e){
+    $(document).on('click','.easy-rest-tab-menu .nav-tab', function(e){
         e.preventDefault();
         const $tab = $(this);
         const tabPaneID = $tab.find('a').attr('href');

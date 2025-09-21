@@ -422,18 +422,14 @@ class SD_Easy_REST_Admin {
 		$namespace = array_key_exists('endpoint_namespace', $_GET) ? stripslashes($_GET['endpoint_namespace']) : false;
 		$endpoint = array_key_exists('endpoint', $_GET) ? stripslashes($_GET['endpoint']) : false;
 
+		$endpoint_data = false;
+
 		if ($namespace != false && $endpoint != false ) {
-			$endpoint_data = $this->DB->get_endpoint_data( $namespace . $endpoint);
+			$scanner = new SD_Easy_REST_Route_Scanner($this->DB);
 
-			if (!$endpoint_data) {
-				$scanner = new SD_Easy_REST_Route_Scanner($this->DB);
+			$route = html_entity_decode( $namespace . $endpoint);
 
-				$route = html_entity_decode( $namespace . $endpoint);
-
-				$endpoint_data = $scanner->get_endpoint_data( $route );
-			}
-		} else {
-			$endpoint_data = false;
+			$endpoint_data = $scanner->get_endpoint_data( $route );
 		}
 
 		if (!$endpoint_data) {

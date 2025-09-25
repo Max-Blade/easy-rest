@@ -16,7 +16,7 @@
  * Plugin Name:       Easy REST
  * Plugin URI:        http://example.com/easy-rest-uri/
  * Description:       Allows you to easily build and extend your REST API by adding new endpoints without coding. Also helps you to manage and organize your endpoints. 
- * Version:           1.1.0
+ * Version:           1.3.0
  * Author:            Samuel Ramos
  * Author URI:        https://github.com/Max-Blade/
  * License:           GPL-2.0+

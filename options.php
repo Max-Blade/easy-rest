@@ -6,7 +6,7 @@ if ( ! defined( 'WPINC' ) ) {
 }
 
 define( 'SD_EASY_REST_PLUGIN_NAME', 'easy-rest');
-define( 'SD_EASY_REST_VERSION', '1.1.0' );
+define( 'SD_EASY_REST_VERSION', '1.3.0' );
 
 define('SD_EASY_REST_INCLUDES', SD_EASY_REST_DIR_PATH . 'includes/');
 

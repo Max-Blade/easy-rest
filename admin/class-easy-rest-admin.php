@@ -177,14 +177,29 @@ class SD_Easy_REST_Admin {
 
 					$sanitized_arg = array();
 
-					foreach ($arg_data as $key => $value) {
-						$sanitazed_key = sanitize_text_field(str_replace(' ', '', (string) $key));
-						
-						$sanitized_arg[$sanitazed_key] = sanitize_text_field(str_replace(' ', '', (string) $value));
-					}
+					$arg_data = json_decode((string)stripcslashes(trim($arg_data)), true);
+					
+					if (!(json_last_error() === JSON_ERROR_NONE)) {
+						return false;
+					}					
+
+					$sanitized_arg = $this->_sanitize_recursive($arg_data);
 					
 					$sanitazed_field[$arg_name] = $sanitized_arg;
 				}
+
+				break;
+			
+			case 'json':
+				$sanitazed_field = array();
+
+				$field = json_decode((string)stripcslashes(trim($field)), true);
+
+				if (!(json_last_error() === JSON_ERROR_NONE)) {
+					return false;
+				}
+
+				$sanitazed_field = $this->_sanitize_recursive($field);
 
 				break;
 
@@ -193,6 +208,30 @@ class SD_Easy_REST_Admin {
 		}
 
 		return $sanitazed_field;
+	}
+
+	/**
+	 * Sanitaze recursively a given array.
+	 * 
+	 * @access private
+	 * @since 1.1.0 
+	 * @param array|string $data
+	 * @return array<array<array|string>|string>
+	 */
+	private function _sanitize_recursive($data) {
+		$sanitized = array();
+
+		foreach ($data as $key => $value) {
+			$sanitized_key = sanitize_text_field(str_replace(' ', '', (string) $key));
+
+			if (is_array($value)) {
+				$sanitized[$sanitized_key] = $this->_sanitize_recursive($value);
+			} else {
+				$sanitized[$sanitized_key] = sanitize_text_field(str_replace(' ', '', (string) $value));
+			}
+		}
+
+		return $sanitized;
 	}
 
 	/**
@@ -228,34 +267,71 @@ class SD_Easy_REST_Admin {
 			$endpoint = $this->_sanitaze_fields($_data['endpoint'], 'text_field');
 		}
 
-		$allowed_methods = array('GET', 'POST', 'PUT', 'DELETE');
-
-		if (empty($_data['method']) || !in_array($_data['method'], $allowed_methods)) {
-			die($this->_corrupted_data_response());
-		}
-
-		if (empty($_data['callback'])) {
-			die($this->_corrupted_data_response());
-		} else {
-			$callback = $this->_sanitaze_fields($_data['callback'], 'text_field');
-		}
-
-		if (empty($_data['permission_callback'])) {
-			die($this->_corrupted_data_response());
-		} else {
-			$permission_callback = $this->_sanitaze_fields($_data['permission_callback'], 'text_field');
-		}
-
 		if ( !array_key_exists('active', $_data) ) {
 			die($this->_corrupted_data_response());
 		} else {
 			$active = $this->_sanitaze_fields($_data['active'], 'boolean_field');
 		}
 
-		if ( (array_key_exists('args',$_data) && empty($_data['args'])) || (array_key_exists('args',$_data) && !is_array($_data['args']))) {
-			die($this->_corrupted_data_response());
-		} else {
-			$args = array_key_exists('args',$_data) ? $this->_sanitaze_fields($_data['args'], 'args') : array();
+		$allowed_methods = array('GET', 'POST', 'PUT', 'DELETE');
+
+		$args = array();
+
+		foreach ($_data['requests'] as $reuquest) {
+			if (empty($reuquest['methods'])) {
+				die($this->_corrupted_data_response());
+			} else {
+				$methods = array();
+
+				foreach ($reuquest['methods'] as $method) {
+					if ( in_array($method, $allowed_methods)) {
+						$methods[] = $method;
+					}
+				}
+
+				if (empty($methods)) {
+					die($this->_corrupted_data_response());
+				}
+			}
+
+			if (empty($reuquest['callback'])) {
+				die($this->_corrupted_data_response());
+			} else {
+				$callback = $this->_sanitaze_fields($reuquest['callback'], 'text_field');
+			}
+
+			if (empty($reuquest['permission_callback'])) {
+				die($this->_corrupted_data_response());
+			} else {
+				$permission_callback = $this->_sanitaze_fields($reuquest['permission_callback'], 'text_field');
+			}
+
+			if (empty($reuquest['schema'])) {
+				die($this->_corrupted_data_response());
+			} else {
+				$schema = $this->_sanitaze_fields($reuquest['schema'], 'json');
+			}
+
+			if (empty($reuquest['allow_batch'])) {
+				die($this->_corrupted_data_response());
+			} else {
+				$allow_batch = $this->_sanitaze_fields($reuquest['allow_batch'], 'json');
+			}
+
+			if ( (array_key_exists('args',$reuquest) && empty($reuquest['args'])) || (array_key_exists('args',$reuquest) && !is_array($reuquest['args']))) {
+				die($this->_corrupted_data_response());
+			} else {
+				$arg = array_key_exists('args',$reuquest) ? $this->_sanitaze_fields($reuquest['args'], 'args') : array();
+			}
+
+			$args[] = array(
+				'methods' => $methods,
+				'callback' => $callback,
+				'permission_callback' => $permission_callback,
+				'args' => $arg,
+				'schema' => $schema,
+				'allow_batch' => $allow_batch
+			);
 		}
 
 		return array(
@@ -264,12 +340,7 @@ class SD_Easy_REST_Admin {
 			'endpoint_details' => array(
 				'route_namespace' => (string) $namespace,
 				'endpoint_route' => (string) $endpoint,
-				'endpoint_data' => array(
-					'methods' => $_data['method'],
-					'callback' => $callback,
-					'permission_callback' => $permission_callback,
-					'args' => $args
-				)
+				'endpoint_data' => $args
 			),
 		);
 	}
@@ -331,13 +402,13 @@ class SD_Easy_REST_Admin {
 			die($this->_default_invalid_nonce_response());
 		}
 
-		$_data = array_key_exists('endpointData', $_POST) ? $_POST['endpointData'] : false;
+		$_data = array_key_exists('endpointsData', $_POST) ? $_POST['endpointsData'] : false;
 
 		$endpoint_data = $this->_sanitaze_validate($_data, true);
 
 		$results = $this->DB->write_endpoint_data($endpoint_data, $endpoint_data['id']);
 
-		if (!is_wp_error($results)) {
+		if (!is_wp_error($results) || $results === false) {
 			die(json_encode(array(
 				'error' => false,
 				'message' => __('Endpoint created correctly.', 'sd_easy-rest')
@@ -362,13 +433,13 @@ class SD_Easy_REST_Admin {
 			die($this->_default_invalid_nonce_response());
 		}
 
-		$_data = array_key_exists('endpointData', $_POST) ? $_POST['endpointData']: false;
+		$_data = array_key_exists('endpointsData', $_POST) ? $_POST['endpointsData']: false;
 
 		$endpoint_data = $this->_sanitaze_validate($_data);
 
 		$results = $this->DB->write_endpoint_data($endpoint_data, $endpoint_data['id']);
 
-		if (!is_wp_error($results)) {
+		if (!is_wp_error($results) || $results === false) {
 			die(json_encode(array(
 				'error' => false,
 				'message' => __('Endpoint updated correctly.', 'sd_easy-rest')

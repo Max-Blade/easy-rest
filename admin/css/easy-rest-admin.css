@@ -123,3 +123,7 @@
     box-shadow: none;
     outline: unset;
 }
+
+.sd-easy-rest-pane-header{
+    margin-top: 2%;
+}

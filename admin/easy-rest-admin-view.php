@@ -58,21 +58,21 @@ function sd_easy_rest_admin_page_view ( array $basic_data = array()) {
 
 			<div class="tab-content">
 				<div class="tab-pane active" id="easy-rest-endpoints">
-					<h4 class="text-center">
+					<h4 class="text-center sd-easy-rest-pane-header">
 						<?php esc_html_e('Easy REST Routes', 'sd_easy-rest'); ?>
 					</h4>
 					<?php display_routes( $basic_data['self'], true); ?>
 				</div>
 
 				<div class="tab-pane" id="plugins-endpoints">
-					<h4 class="text-center">
+					<h4 class="text-center sd-easy-rest-pane-header">
 						<?php esc_html_e('Third Party Plugins REST Routes', 'sd_easy-rest'); ?>
 					</h4>
 					<?php display_routes( $basic_data['other'], false); ?>
 				</div>
 
 				<div class="tab-pane" id="core-endpoints">
-					<h4 class="text-center">
+					<h4 class="text-center sd-easy-rest-pane-header">
 						<?php esc_html_e('Core REST Routes', 'sd_easy-rest'); ?>
 					</h4>
 					<?php display_routes( $basic_data['core'], false); ?>
@@ -91,10 +91,10 @@ function display_routes( array $endpoints_data, bool $delete_btn = false ) {
 	ob_start();
 	?>
 		<ul class="stripped-list">
-			<?php foreach ($endpoints_data as $namespace => $endpoints):
-				$namespace = htmlspecialchars( $namespace);
+			<?php if (!empty($endpoints_data)):
+				foreach ($endpoints_data as $namespace => $endpoints):
+					$namespace = htmlspecialchars( $namespace);?>
 
-				if (!empty($endpoints)): ?>
 					<li class="namespace-holder">
 						<div  class="namespace" data-route-namespace="<?php echo($namespace);?>">
 							<span id="namespace-icon-<?php echo($namespace);?>" class="namespace-icon dashicons-before dashicons-arrow-right"></span>
@@ -123,12 +123,13 @@ function display_routes( array $endpoints_data, bool $delete_btn = false ) {
 							<?php endforeach; ?>
 						</ul>
 					</li>
-				<?php else: ?>
-					<h5 class="text-center">
-						<?php esc_html_e('No data.', 'sd_easy-rest'); ?>
-					</h5>
-				<?php endif;
-			endforeach; ?>
+				<?php endforeach;
+			else: ?>
+				<h5 class="text-center">
+					<?php esc_html_e('No data.', 'sd_easy-rest'); ?>
+				</h5>
+			<?php endif;
+			 ?>
 		</ul>
 	<?php
 	$output = ob_get_clean();

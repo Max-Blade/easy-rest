@@ -18,13 +18,13 @@ jQuery(document).ready(function ($) {
 	$('.add-endpoint').on('click', function(e) {
 		e.preventDefault();
 		createModal({
-			endpointData: {},
-			endpointInnerData: {},
+			endpointsData: {},
+			endpoints: {},
 			newEndpoint: true
 		});
 	});
 
-	function getEndpointData($this) {
+	function getEndpointsData($this) {
 		const $element = $($this);
 		
 		let parts = $element.data('endpoint').split('|');
@@ -53,15 +53,13 @@ jQuery(document).ready(function ($) {
 			success: function (json) {
 				if (json.error) {
 					console.log(json);
-				} else {
-					console.log(json);
-					
-					const endpointData = json.endpoint_data;
-					const endpointInnerData = JSON.parse(endpointData.endpoint_data).endpoint_data;
+				} else {					
+					const endpointsData = json.endpoint_data;
+					const endpoints = endpointsData.data.endpoints;
 
 					createModal({
-						endpointData: endpointData,
-						endpointInnerData: endpointInnerData,
+						endpointsData: endpointsData,
+						endpoints: endpoints,
 						newEndpoint: false
 					})
 				}
@@ -74,8 +72,17 @@ jQuery(document).ready(function ($) {
 	}
 
 	function addArgs($trigger, argData = {}) {
-		const argName = Object.keys(argData).length ? Object.keys(argData)[0] : prompt(__('Input the arg name:', 'sd_easy-rest'));
-		if (!argName) return;
+		if (Object.keys(argData).length) {
+			var argName = Object.keys(argData)[0];
+		} else {
+			var argName = prompt(__('Input the arg name:', 'sd_easy-rest'));
+		}
+		
+		argData['requestNo'] = $trigger.data('request-number');
+		
+		if (!argName) {
+			return;
+		}
 		
 		const $padre = $trigger === false ? $('.args-continer') : $trigger.parent();
 
@@ -97,20 +104,14 @@ jQuery(document).ready(function ($) {
 			fontWeight: 'bold'
 		});
 
-		const InitValue = argData[argName] ? JSON.stringify(argData[argName], null, 2) : '{\n\n}';
+		const InitValue = argData[argName] ? argData[argName] : '{\n\n}';
 		
 		const $textarea = createTextArea({
-			id: 'arg__' + argName,
-			name: `args-${argName}`,
+			id: `arg__${argName}-request-${argData['requestNo']}`,
+			name: `args-${argName}-request-${argData['requestNo']}`,
 			value: InitValue,
 			is_arg: true,
 		});
-		
-		$('<textarea></textarea>')
-			.attr('name', `args-${argName}`)
-			.addClass('form-control')
-			.css({marginBottom: '1%'})
-			.val(InitValue);
 
 		const $btnDelete = $('<button></button>')
 			.addClass('btn btn-danger btn-sm')
@@ -125,13 +126,13 @@ jQuery(document).ready(function ($) {
 		$padre.append($container);
 	}
 
-	function createTextArea({id, name, value, placeholder, tooltip, label, is_arg = false,}) {
+	function createTextArea({id, name, value = '{\n\n}', placeholder, tooltip, label, is_arg = false,}) {
 		const $textarea = $('<textarea></textarea>')
 			.attr('id', id)
 			.attr('name', name)
 			.addClass('form-control')
 			.css({marginBottom: '1%'})
-			.val(JSON.stringify(value, null, 2));
+			.val(typeof(value) == "object" ? JSON.stringify(value, null, 2) : value);
 		
 		if (is_arg) {
 			return $textarea;
@@ -157,7 +158,7 @@ jQuery(document).ready(function ($) {
 		}
 	}
 
-	function createInput({ id, name, value, placeholder, label, tooltip }) {
+	function createInput({ id, name, value, placeholder, label, tooltip, error }) {
 		const $form = $('<div class="form-group sd-easy-rest-form-group"></div>');
 
 		const $label = $('<label></label>')
@@ -176,6 +177,12 @@ jQuery(document).ready(function ($) {
 			.attr('placeholder', placeholder)
 			.val( value);
 
+		if ( error ) {
+			$input.css({
+				border: '1px solid red',
+				boxShadow: 'red 0 0 10px'
+			})	
+		}
 		$inputContainer.append($input);
 
 		$form.append($label);
@@ -185,9 +192,45 @@ jQuery(document).ready(function ($) {
 		return $('<div></div>').append($form).append('<hr/>');
 	}
 
+		function createCheckbox({ id, name, label, value, checked }) {
+		const $form = $('<div class="form-group sd-easy-rest-form-group"></div>')
+			.css({
+				display: 'flex',
+				flexDirection: 'row',
+				marginLeft: '4%'
+			});
+
+		const $label = $('<label></label>')
+			.addClass("control-label")
+			.attr('for', id)
+			.text(label);
+
+		const $inputContainer = $('<div></div>')
+			.addClass("sd-easy-rest-form")
+			.css({
+				marginLeft: '20%'
+			});
+
+		const $input = $('<input>')
+			.addClass('form-control')
+			.attr('type', 'checkbox')
+			.attr('id', id)
+			.attr('name', name)
+			.attr('checked', checked)
+			.val( value);
+
+		$inputContainer.append($input);
+
+		$form.append($label);
+		$form.append($inputContainer);
+
+		
+		return $form;
+	}
+
 	function createSelect({ id, name, options, selected, label, tooltip }) {
 		const opts = options.map(opt => {
-			if (name === 'active' || name == 'allow_batch') {
+			if (name.includes('active') || name == 'allow_batch') {
 				let optText = opt == '1' ? __('Enable') : __('Disable');
 
 				return `<option value="${opt}" ${opt === selected ? 'selected' : ''}>${optText}</option>`;
@@ -195,7 +238,6 @@ jQuery(document).ready(function ($) {
 				return `<option value="${opt}" ${opt === selected ? 'selected' : ''}>${opt}</option>`;
 			}
 		}).join('');
-
 		return `
 			<div class="form-group sd-easy-rest-form-group">
 				<label for="${id}" class="col-sm-2 control-label">
@@ -209,7 +251,145 @@ jQuery(document).ready(function ($) {
 		`;
 	}
 
-	function createModal({ endpointData, endpointInnerData, newEndpoint }) {
+	function createRequest({endpoint, endpointKey, newEndpoint = false}) {
+		const methods = ['GET', 'POST', 'PUT', 'DELETE'];
+
+		const $pane = $('<div></div>')
+			.addClass('tab-pane')
+			.attr('id', 'request-' + endpointKey)
+			.addClass()
+
+		if ( endpointKey === 0 ) {
+			$pane.addClass('active');
+		}
+
+		$pane.append('<input type="hidden" name="requestNumber" value="'+endpointKey+'">');
+		$pane.append($('<br>'));
+
+		const $deleteRequest = $('<button></button>')
+			.addClass('btn btn-danger btn-sm remove-request')
+			.attr('data-toggle', 'tooltip')
+			.attr('title', __('Delete Request', 'sd_easy-rest'))
+			.attr('data-tab-number', endpointKey)
+			.css({
+				alignSelf: 'end',
+				marginTop: '1%'
+			})
+			.html('<span class="dashicons dashicons-trash"></span>');
+
+		if (endpointKey != 0) {
+			const $buttonContainer = $('<div></div>')
+				.css({
+					display: 'flex',
+					flexDirection: 'column'
+				})
+				.append($deleteRequest)
+
+			$pane.append($buttonContainer);
+		}
+
+		$pane.append($('<h4>' + __('Methods:', 'sd_easy-rest') + '</h4>'))
+		
+		const $methodsContainer = $('<div class="form-group sd-easy-rest-form-group"></div>')
+			.css({
+				justifyContent: 'space-evenly'
+			});
+
+		methods.forEach(function(method){
+
+			if (Object.keys(endpoint).length && Object.hasOwn(endpoint.methods, method)) {
+				var checked = endpoint.methods;
+			} else if (Object.hasOwn(endpoint, 'methods')) {
+				var checked = false
+			} else {
+				var checked = method == 'GET';
+			}
+			
+			$methodsContainer.append(createCheckbox({
+				id: `method-${method}-request-${endpointKey}`,
+				name: `methods-request-${endpointKey}[]`,
+				value: method,
+				label: method,
+				checked: checked
+			}));
+		});
+
+		$pane.append($methodsContainer);
+
+		$pane.append($('<hr>'));
+
+		const errors = endpoint.field_errors;
+
+		const callback_error = Object.hasOwn(errors, 'callback');
+		const permission_callback_err = Object.hasOwn(errors, 'permission_callback');
+
+		$pane.append(createInput({
+			id: 'callback-request-' + endpointKey,
+			name: 'callback-request-' + endpointKey,
+			value: !newEndpoint ? endpoint.callback : '',
+			placeholder: __('Input the callback.', 'sd_easy-rest'),
+			label: __('Callback:', 'sd_easy-rest'),
+			tooltip: !callback_error ? __('Input the name of the callback function or the class and method like this: MyClassName:arg1:arg2,CallbackMethod.', 'sd_easy-rest') : errors.callback,
+			error: callback_error
+		}));
+
+		$pane.append(createInput({
+			id: 'permission_callback-request-' + endpointKey,
+			name: 'permission_callback-request-' + endpointKey,
+			value: !newEndpoint ? endpoint.permission_callback: '',
+			placeholder: __('Input the permission_callback.', 'sd_easy-rest'),
+			label: __('Permission Callback:', 'sd_easy-rest'),
+			tooltip: !permission_callback_err ? __('Input the name of the callback function or the class and method like this: MyClassName:arg1:arg2,CallbackMethod.', 'sd_easy-rest'): errors.permission_callback,
+			error: permission_callback_err
+		}));
+
+		let value = Object.hasOwn(endpoint, 'schema') && Object.keys(endpoint.schema).length > 0 ? endpoint.schema : '{\n\n}';
+
+		$pane.append(createTextArea({
+			id: 'schema-request-' + endpointKey,
+			name: 'schema-request-' + endpointKey,
+			value: !newEndpoint ? value : '{\n\n}',
+			placeholder: __('Input the schema as a json.', 'sd_easy-rest'),
+			label: __('Schema:', 'sd_easy-rest'),
+			tooltip: __('Input the schema as a json including the \'{\' at the begining and \'}\' at the end.', 'sd_easy-rest')
+		}));
+
+		value = Object.hasOwn(endpoint, 'allow_batch') && Object.keys(endpoint.allow_batch).length > 0 ? endpoint.allow_batch : '{\n\n}';
+
+		$pane.append(createTextArea({
+			id: 'allow_batch-request-' + endpointKey,
+			name: 'allow_batch-request-' + endpointKey,
+			value: !newEndpoint ? value : '{\n\n}',
+			tooltip: __('Input a json to define the versions of the API to be allowed to have batch requests.', 'sd_easy-rest'),
+			label: __('Allow Batch:', 'sd_easy-rest'),
+			placeholder: __('Allow or block batch requests.', 'sd_easy-rest')
+		}));
+
+		const args = Object.hasOwn(endpoint, 'args' ) ? endpoint.args : {} ;
+		const $argsContainer = $('<div class="form-group args-continer"></div>').append('<h4>Args:</h4>');
+
+		const $addArg = $('<button></button>')
+			.addClass('btn btn-primary btn-sm add-args')
+			.attr('data-toggle', 'tooltip')
+			.attr('data-request-number', endpointKey)
+			.attr('title', __('Add Args', 'sd_easy-rest'))
+			.html('<span class="dashicons dashicons-plus"></span>');
+
+		$argsContainer.append($addArg);
+
+		Object.entries(args).forEach(([key, val]) => {
+			let arg = {};
+			arg[key] = val;
+			
+			$argsContainer.append(addArgs($addArg, arg));
+		});
+
+		$pane.append($argsContainer);
+
+		return $pane;
+	}
+
+	function createModal({ endpointsData, endpoints, newEndpoint }) {
 		const $modal = $('<div></div>').addClass('sd-easy-rest-modal');
 		const $form = $('<form></form>').addClass('modal-content sd-endpoint-details');
 
@@ -219,7 +399,7 @@ jQuery(document).ready(function ($) {
 			}
 		});
 
-		const ID = newEndpoint ? 0 : endpointData.ID;
+		const ID = newEndpoint ? 0 : endpointsData.ID;
 
 		$form.append(`<input type="hidden" name="id" value="${ID}" />`);
 
@@ -234,7 +414,7 @@ jQuery(document).ready(function ($) {
 		$form.append(createInput({
 			id: 'namespace',
 			name: 'namespace',
-			value: !newEndpoint ? endpointData.route_namespace : '',
+			value: !newEndpoint ? endpointsData.route_namespace : '',
 			placeholder: __('Input the endpoint namespace.', 'sd_easy-rest'),
 			label: __('Endpoint namespace:', 'sd_easy-rest'),
 			tooltip: __('Select the namespace for the endpoint.', 'sd_easy-rest')
@@ -243,87 +423,78 @@ jQuery(document).ready(function ($) {
 		$form.append(createInput({
 			id: 'endpoint',
 			name: 'endpoint',
-			value: !newEndpoint ? endpointData.endpoint_route : '',
+			value: !newEndpoint ? endpointsData.endpoint_route : '',
 			placeholder: __('Input the endpoint name.', 'sd_easy-rest'),
 			label: __('Endpoint:', 'sd_easy-rest'),
 			tooltip: __('Input the name of the endpoint beginning by "/".', 'sd_easy-rest')
-		}));
-
-		console.log(endpointInnerData.schema);
-		
-		$form.append(createTextArea({
-			id: 'schema',
-			name: 'schema',
-			value: !newEndpoint ? endpointInnerData.schema : '',
-			placeholder: __('Input the schema as a json.', 'sd_easy-rest'),
-			label: __('Schema:', 'sd_easy-rest'),
-			tooltip: __('Input the schema as a json including the \'{\' at the begining and \'}\' at the end.', 'sd_easy-rest')
-		}));
-
-		$form.append(createTextArea({
-			id: 'allow_batch',
-			name: 'allow_batch',
-			value: !newEndpoint ? endpointInnerData.allow_batch : '',
-			tooltip: __('Input a json to define the versions of the API to be allowed to have batch requests.', 'sd_easy-rest'),
-			label: __('Allow Batch:', 'sd_easy-rest'),
-			placeholder: __('Allow or block batch requests.', 'sd_easy-rest')
 		}));
 
 		$form.append(createSelect({
 			id: 'active',
 			name: 'active',
 			options: ['1', '0'],
-			selected: Boolean(Number(endpointData.active)) ? '1' : '0',
+			selected: Boolean(Number(endpointsData.active)) ? '1' : '0',
 			label: __('Active:', 'sd_easy-rest'),
 			tooltip: __('Activate the endpoint.', 'sd_easy-rest')
 		}));
+		
 
-		$form.append(createSelect({
-			id: 'method',
-			name: 'method',
-			options: ['GET', 'POST', 'PUT', 'DELETE'],
-			selected: !newEndpoint ? endpointInnerData.methods : 'GET',
-			label: __('Method:', 'sd_easy-rest'),
-			tooltip: __('Select the http method.', 'sd_easy-rest')
-		}));
+		const $requestsTabs = $('<ul></ul>')
+			.css({
+				overflow: 'warp'
+			})
+			.addClass('easy-rest-tab-menu nav nav-tabs modal-tabs');
 
-		$form.append(createInput({
-			id: 'callback',
-			name: 'callback',
-			value: !newEndpoint ? endpointInnerData.callback : '',
-			placeholder: __('Input the callback.', 'sd_easy-rest'),
-			label: __('Callback:', 'sd_easy-rest'),
-			tooltip: __('Input the name of the callback function or the class and method like this: MyClassName:arg1:arg2,CallbackMethod.', 'sd_easy-rest')
-		}));
+		const $tabContainer = $('<div></div>')
+			.addClass('tab-content modal-panel-content');
 
-		$form.append(createInput({
-			id: 'permission_callback',
-			name: 'permission_callback',
-			value: !newEndpoint ? endpointInnerData.permission_callback: '',
-			placeholder: __('Input the permission_callback.', 'sd_easy-rest'),
-			label: __('Permission Callback:', 'sd_easy-rest'),
-			tooltip: __('Input the name of the callback function or the class and method like this: MyClassName:arg1:arg2,CallbackMethod.', 'sd_easy-rest')
-		}));
+		const $requestHeader = $('<div></div>')
+			.css({
+				display: 'flex',
+				justifyContent: 'space-between'
+			});
 
-		const args = Object.hasOwn(endpointInnerData, 'args' ) ? endpointInnerData.args : {} ;
-		const $argsContainer = $('<div class="form-group args-continer"></div>').append('<h4>Args:</h4>');
+		$requestHeader.append($('<h3>'+__('Requests:', 'sd_easy-rest')+'</h3>'));
 
-		const $addArg = $('<button></button>')
-			.addClass('btn btn-primary btn-sm add-args')
+		const $addRequest = $('<button></button>')
+			.addClass('btn btn-primary btn-sm add-request')
 			.attr('data-toggle', 'tooltip')
-			.attr('title', __('Add Args', 'sd_easy-rest'))
+			.attr('title', __('Add Request', 'sd_easy-rest'))
 			.html('<span class="dashicons dashicons-plus"></span>');
 
-		$argsContainer.append($addArg);
+		$requestHeader.append($addRequest);
 
-		Object.entries(args).forEach(([key, val]) => {
-			let arg = {};
-			arg[key] = val;
+		$form.append($requestHeader);
 
-			$argsContainer.append(addArgs($addArg, arg));
-		});
+		let endpointKey = 0;
+		do {
+			let endpoint = endpoints[endpointKey] != undefined ? endpoints[endpointKey] : {};
+			const $tab = $('<li></li>')
+				.addClass('nav-tab');
 
-		$form.append($argsContainer);
+			const $link = $(`<a>${endpointKey}</a>`)
+				.attr('href', '#request-' + endpointKey);
+			
+			$tab.append($link);
+			$requestsTabs.append($tab);
+			
+			const $pane = createRequest({
+				endpoint: endpoint,
+				endpointKey: endpointKey,
+				newEndpoint: newEndpoint
+			});
+
+			if (endpointKey === 0 ) {
+				$tab.addClass('nav-tab-active');
+			}
+
+			$tabContainer.append($pane);
+
+			endpointKey++;
+		} while (endpointKey <= endpoints.length - 1 );
+
+		$form.append($requestsTabs);
+		$form.append($tabContainer);
 
 		const $submitButton = $('<button></button>')
 			.addClass('btn btn-primary sd-submit-endpoint')
@@ -366,7 +537,7 @@ jQuery(document).ready(function ($) {
 	}
 
 	$('.endpoint-data').on('click',function(e) {
-		getEndpointData(this);
+		getEndpointsData(this);
 	});
 
 	$(document).on( 'click', '.btn.btn-primary.add-args', function (e){
@@ -378,34 +549,104 @@ jQuery(document).ready(function ($) {
 	$(document).on( 'submit', '.modal-content.sd-endpoint-details', function(e) {
 		e.preventDefault();
 
-		const endpointData = {};
+		const endpointsData = {};
 
-		const args = {}
+		const args = {};
 
-		$(this).serializeArray().forEach((val) => {
-			if (val.name.includes('args-')) {
-				const argName = val.name.replace('args-','');
+		const fields = $(this).serializeArray();
 
-				try {
-					args[argName] = JSON.parse(val.value);
-				} catch (error) {
-					alert(`Arg ${argName} must hold a valid json\n Arg Arg ${argName} won't be uploaded.`);
-					return;
-				}
-			} else {
-				endpointData[val.name] = val.value;
+		endpointsData['id'] = fields.find((field) => {
+			if (Object.hasOwn(field, 'name') && field.name == 'id' ) {
+				return field;
 			}
-		});
+		}).value;
 
-		endpointData['args'] = args;
+		endpointsData['namespace'] = fields.find((field) => {
+			if (Object.hasOwn(field, 'name') && field.name == 'namespace' ) {
+				return field;
+			}
+		}).value;
 
-		const data = {
-			action: endpointData.id  != 0 ? 'update_endpoint_data' : 'create_endpoint_data',
-			nonce: endpointData.id != 0 ? ajaxData.update_endpoint : ajaxData.create_endpoint,
-			endpointData: endpointData
-		};
+		endpointsData['endpoint'] = fields.find((field) => {
+			if (Object.hasOwn(field, 'name') && field.name == 'endpoint' ) {
+				return field;
+			}
+		}).value;
+
+		endpointsData['active'] = fields.find((field) => {
+			if (Object.hasOwn(field, 'name') && field.name == 'active' ) {
+				return field;
+			}
+		}).value;
+
+		const requestNum = fields.findLast((field) => {
+			if (Object.hasOwn(field, 'name') && field.name == 'requestNumber' ) {
+				return field;
+			}
+		}).value;
+
+		let currentRequest = 0;
+
+		endpointsData['requests'] = [];
+
+		while ( currentRequest <= Number(requestNum)) {
+			let request = {};
+
+			request['methods'] = fields.map((field) => {
+				if (Object.hasOwn(field, 'name') && field.name === 'methods-request-'+ currentRequest+'[]') {
+					return field.value;
+				}
+			}).filter((method) => {
+				if (method != undefined ) {
+					return method;
+				}
+			});
+
+			request['callback'] = fields.find((field) => {
+				if (Object.hasOwn(field, 'name') && field.name == 'callback-request-'+currentRequest ) {
+					return field;
+				}
+			}).value;
+
+			request['permission_callback'] = fields.find((field) => {
+				if (Object.hasOwn(field, 'name') && field.name == 'permission_callback-request-'+currentRequest ) {
+					return field;
+				}
+			}).value;
+
+			request['schema'] = fields.find((field) => {
+				if (Object.hasOwn(field, 'name') && field.name == 'schema-request-'+currentRequest ) {
+					return field;
+				}
+			}).value;
+
+			request['allow_batch'] = fields.find((field) => {
+				if (Object.hasOwn(field, 'name') && field.name == 'allow_batch-request-'+currentRequest ) {
+					return field;
+				}
+			}).value;
+
+			const args = fields.filter((field) => {
+				if (Object.hasOwn(field, 'name') && field.name.includes('args-') && field.name.includes('-request-'+ currentRequest)) {
+					return field;
+				}
+			});
+
+			request['args'] = {};
+
+			args.forEach((arg) => {
+				request.args[ arg.name.replace('args-', '').replace('-request-'+ currentRequest, '')] = arg.value;
+			});
+
+			endpointsData.requests.push(request);
+			currentRequest++;
+		}
 		
-		console.log(data);
+		const data = {
+			action: endpointsData.id  != 0 ? 'update_endpoint_data' : 'create_endpoint_data',
+			nonce: endpointsData.id != 0 ? ajaxData.update_endpoint : ajaxData.create_endpoint,
+			endpointsData: endpointsData
+		};
 
 		$.ajax({
 			url: ajaxData.adminUrl,
@@ -449,5 +690,46 @@ jQuery(document).ready(function ($) {
 				}
 			});			
 		}
+	});
+
+	$(document).on( 'click', '.btn.btn-primary.add-request', function (e){
+		e.preventDefault();		
+
+		const $menu = $('.easy-rest-tab-menu.nav.nav-tabs.modal-tabs');
+
+		let lastTabsNumber = Number($menu.children().last().find('a').attr('href').split('-').pop());
+		
+		lastTabsNumber++;
+
+		const $tab = $('<li></li>')
+			.addClass('nav-tab');
+
+		
+		const $link = $(`<a>${lastTabsNumber}</a>`)
+			.attr('href', '#request-' + lastTabsNumber);
+		
+		$tab.append($link);
+		$menu.append($tab);
+
+		const $pane = createRequest({
+			endpoint: {},
+			endpointKey: lastTabsNumber,
+			newEndpoint: true
+		})
+
+		$('.tab-content.modal-panel-content').append($pane);
+	});
+
+	$(document).on( 'click', '.btn.btn-danger.remove-request', function (e){
+		e.preventDefault();		
+
+		const tabNumber = $(this).data('tab-number');
+
+		$('#request-' + tabNumber).remove();
+
+		$('li.nav-tab a[href="#request-'+tabNumber+'"]').parent().remove();
+
+		$('.easy-rest-tab-menu.modal-tabs').children().first().addClass('nav-tab-active');
+		$('.tab-content.modal-panel-content').children().first().addClass('active');
 	});
 });

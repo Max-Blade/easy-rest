@@ -75,6 +75,19 @@ class SD_Easy_REST_Endpoints_Launcher {
         return false;
     }
 
+    /**
+     * Handles the case where a class couldn't be instanced.
+     *
+     * This function is called when a class couldn't be instanced.
+     * It returns a standard WP_REST_Response with a helpful message and a detailed print of the request
+     * for debugging purposes.
+     *
+     * @since       1.0.0
+     * 
+     * @param WP_REST_Request $request The request object.
+     * 
+     * @return WP_REST_Response A WP_REST_Response object containing an error message and request details.
+     */
     public function error_instancing_object($request) {
         $route =  $request->get_route();
 
@@ -87,6 +100,7 @@ class SD_Easy_REST_Endpoints_Launcher {
             'error' => print_r($error,true),
         ), 200);
     }
+
     /**
      * Handles the case where no method or class is found by the provided name.
      *
@@ -230,55 +244,77 @@ class SD_Easy_REST_Endpoints_Launcher {
             return;
         }
 
+        $server = rest_get_server();
+        $routes = $server->get_routes();
+
         foreach ($endpoints as $endpoint_data) {
+            $route = '/' . $endpoint_data['route_namespace'] . $endpoint_data['endpoint_route'];
+
+            $override = array_key_exists($route, $routes);
+
             $args = json_decode($endpoint_data['endpoint_data'],true)['endpoint_data'];
 
-            $args['callback'] = $this->_validate_callback($args['callback']);
-
-
             $active = (bool)$endpoint_data['active'] ? true : false;
-        
-            $args['permission_callback'] = $active ? $this->_validate_callback($args['permission_callback'], true) : '__return_false';
-            
-            $new_args = array();
 
-            foreach ($args['args'] as $key => $arg_data) {
-                if (array_key_exists('validate_callback', $arg_data)) {
-                    $arg_data['validate_callback'] = $this->_validate_callback($arg_data['validate_callback'], true);
-                }
+            $requests = array();
 
-                if (array_key_exists('sanitize_callback', $arg_data)) {
-                    $arg_data['sanitize_callback'] = $this->_validate_callback($arg_data['sanitize_callback'], true);
-                }
-                
-                $new_args[$key] = $arg_data;
-            }
+            foreach ($args as $request) {
+                $request['callback'] = $this->_validate_callback($request['callback']);
 
-            $args['args'] = $new_args;
+                $request['permission_callback'] = $active ? $this->_validate_callback($request['permission_callback'], true) : '__return_false';
 
-            
-            if ( array_key_exists('schema', $endpoint_data)) {
-                $schema_data = json_decode( $endpoint_data['schema'], true);
+               if ( array_key_exists('schema', $request)) {
+                    $schema_data = !is_array($request['schema']) ? json_decode( $request['schema'], true) : $request['schema'];
 
-                if (json_last_error() === JSON_ERROR_NONE) {
-                    $schema = $schema_data;
+                    if (json_last_error() === JSON_ERROR_NONE) {
+                        $schema = $schema_data;
+                    } else {
+                        $schema = array();
+                    }
                 } else {
                     $schema = array();
                 }
-            } else {
-                $schema = array();
-            }
 
-            $allow_batch = array_key_exists('allow_batch', $endpoint_data) ? $endpoint_data['allow_batch']: array();
+                $request['schema'] = $schema;
+
+                if ( array_key_exists('allow_batch', $request)) {
+                    $allow_batch_data = !is_array($request['allow_batch']) ? json_decode( $request['allow_batch'], true) : $request['allow_batch'];
+
+                    if (json_last_error() === JSON_ERROR_NONE) {
+                        $allow_batch = $allow_batch_data;
+                    } else {
+                        $allow_batch = array();
+                    }
+                } else {
+                    $allow_batch = array();
+                }
+
+                $request['allow_batch'] = $allow_batch;
+
+                $new_args = array();
+
+                foreach ($request['args'] as $key => $arg_data) {
+                    if (array_key_exists('validate_callback', $arg_data)) {
+                        $arg_data['validate_callback'] = $this->_validate_callback($arg_data['validate_callback'], true);
+                    }
+
+                    if (array_key_exists('sanitize_callback', $arg_data)) {
+                        $arg_data['sanitize_callback'] = $this->_validate_callback($arg_data['sanitize_callback'], true);
+                    }
+                    
+                    $new_args[$key] = $arg_data;
+                }
+
+                $request['args'] = $new_args;
+
+                $requests[] = $request;
+            }
 
             register_rest_route(
                 $endpoint_data['route_namespace'],
                 $endpoint_data['endpoint_route'],
-                array(
-                    $args,
-                    'schema' => $schema,
-                    'allow_batch' => $allow_batch
-                )
+                $requests,
+                $override
             );
         }
     }

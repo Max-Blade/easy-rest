@@ -69,12 +69,12 @@ class SD_Easy_REST_DB {
 	private function _get_stored_endpoints() {
 		global $wpdb;
 
-		$sql = "SELECT CONCAT(route_namespace,endpoint_route) AS 'route', active FROM $this->table_name";
+		$sql = "SELECT ID, CONCAT(route_namespace,endpoint_route) AS 'route', active FROM $this->table_name";
 
 		$results = $wpdb->get_results($sql, ARRAY_A);
 
 		foreach ($results as $result) {
-			$this->stored_endpoints[$result['route']] = $result['active'];
+			$this->stored_endpoints[$result['route']] = $result;
 		}
 	}
 
@@ -274,6 +274,19 @@ class SD_Easy_REST_DB {
 	 * @return string
 	 */
 	public function is_active_endpoint( $endpoint_route = '' ) {
-		return $this->is_in_bd($endpoint_route) ? $this->stored_endpoints[$endpoint_route] : '0';
+		return $this->is_in_bd($endpoint_route) ? $this->stored_endpoints[$endpoint_route]['active'] : '0';
+	}
+
+	/**
+	 * Retrives the ID of a given endpoint.
+	 * 
+	 * @since 1.1.0
+	 * 
+	 * @param string $endpoint_route
+	 * 
+	 * @return string
+	 */
+	public function get_endpoint_id( $endpoint_route = '' ) {
+		return $this->is_in_bd($endpoint_route) ? $this->stored_endpoints[$endpoint_route]['ID'] : '0';
 	}
 }
